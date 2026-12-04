@@ -8,7 +8,6 @@ $pdo = get_db();
 $nextCode = generate_next_action_code($pdo);
 $suggestions = get_action_suggestions($pdo);
 $isAdmin = (($user['role'] ?? '') === 'admin');
-$defaultArea = (!$isAdmin && !empty($user['department'])) ? $user['department'] : '';
 
 render_header('Submit Action Item', 'submit', $user);
 ?>
@@ -39,18 +38,21 @@ render_header('Submit Action Item', 'submit', $user);
     <form id="submit-action-form" class="space-y-6" novalidate>
       <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
         <!-- Searchable Combobox: Business Area -->
-        <div class="opcom-combo-wrap relative">
+        <div>
           <label for="business_area" class="block text-xs font-extrabold uppercase tracking-wider text-slate-700 mb-1.5">
             Discussion / Business Area <span class="text-red-600">*</span>
           </label>
-          <div class="relative">
-            <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400">
+          <div class="relative opcom-combo-wrap">
+            <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none">
               <i data-lucide="building-2" class="w-4 h-4"></i>
             </span>
             <input id="business_area" name="business_area" type="text" required autocomplete="off"
-                   value="<?= e($defaultArea) ?>"
-                   placeholder="Search or type department..."
-                   class="opcom-input opcom-input-icon" />
+                   value=""
+                   placeholder="Choose or type business area..."
+                   class="opcom-input opcom-input-icon pr-10" />
+            <button type="button" data-combo-toggle class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-blue-700 p-1 rounded-lg" aria-label="Show business areas">
+              <i data-lucide="chevron-down" class="w-4 h-4"></i>
+            </button>
           </div>
           <div class="mt-2 flex flex-wrap gap-1.5">
             <?php foreach (array_slice($suggestions['business_areas'], 0, 5) as $chip): ?>

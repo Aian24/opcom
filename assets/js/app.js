@@ -295,8 +295,20 @@ const OPCOM = (() => {
     }
 
     inputEl.addEventListener('focus', () => {
-      render(inputEl.value);
+      render('');
       menu.classList.remove('hidden');
+    });
+
+    wrapper.querySelector('[data-combo-toggle]')?.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const isHidden = menu.classList.contains('hidden');
+      document.querySelectorAll('.opcom-combo-menu').forEach((m) => m.classList.add('hidden'));
+      if (isHidden) {
+        render('');
+        menu.classList.remove('hidden');
+        inputEl.focus();
+      }
     });
 
     inputEl.addEventListener('input', () => {
