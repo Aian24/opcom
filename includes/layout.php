@@ -44,7 +44,7 @@ function render_header(string $pageTitle, string $activeNav, array $user, bool $
 
   <!-- Full-Width Sticky Top Navigation Bar -->
   <header class="sticky top-0 z-30 bg-white border-b border-slate-200 shadow-sm">
-    <div class="max-w-[1600px] mx-auto px-3 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+    <div class="w-full px-4 sm:px-6 lg:px-10 h-16 flex items-center justify-between gap-3">
 
       <!-- Left: Brand + Single-Line Nav Tabs -->
       <div class="flex items-center gap-4 lg:gap-6 min-w-0">
@@ -173,8 +173,8 @@ function render_header(string $pageTitle, string $activeNav, array $user, bool $
     </nav>
   </header>
 
-  <!-- Full-Width Workspace Content -->
-  <main class="flex-1 w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-10 py-6 sm:py-8">
+  <!-- Full-Width Workspace Content with Balanced Left/Right Margins -->
+  <main class="flex-1 w-full px-4 sm:px-6 lg:px-10 py-6 sm:py-8">
     <?php
 }
 

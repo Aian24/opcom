@@ -40,8 +40,8 @@ try {
   <!-- Solid Top Accent -->
   <div class="h-1.5 w-full" style="background-color: #1D4ED8;"></div>
 
-  <div class="flex-1 flex items-center justify-center p-4 sm:p-8">
-    <div class="w-full max-w-6xl bg-white rounded-3xl border border-slate-200 shadow-2xl overflow-hidden grid grid-cols-1 lg:grid-cols-12 animate-fade-up">
+  <div class="flex-1 flex items-center justify-center px-4 sm:px-8 lg:px-12 py-6 sm:py-10">
+    <div class="w-full max-w-7xl bg-white rounded-3xl border border-slate-200 shadow-2xl overflow-hidden grid grid-cols-1 lg:grid-cols-12 animate-fade-up">
 
       <!-- Left Solid Navy Interactive Preview Panel -->
       <div class="lg:col-span-6 p-8 sm:p-12 text-white flex flex-col justify-between relative overflow-hidden" style="background-color: #0B2545;">
@@ -61,32 +61,32 @@ try {
             Meeting Productivity &amp; Action Tracker
           </h1>
           <p class="mt-3.5 text-sm text-blue-100 leading-relaxed max-w-md">
-            Full-width execution workspace for management minutes, real-time KPI monitoring, interactive calendars, and action accountability.
+            Centralized workspace for management minutes, real-time KPI monitoring, deadline tracking, and department accountability.
           </p>
 
-          <!-- Interactive Feature Pills -->
+          <!-- Feature Highlights -->
           <div class="mt-8 grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div class="p-4 rounded-2xl border border-white/10 transition hover:border-blue-400" style="background-color: #13315C;">
               <div class="w-9 h-9 rounded-xl flex items-center justify-center mb-2.5" style="background-color: #1D4ED8;">
                 <i data-lucide="calendar-days" class="w-4 h-4 text-white"></i>
               </div>
-              <div class="text-xs font-extrabold text-white">Interactive Calendar</div>
-              <div class="text-[11px] text-blue-200 mt-1">Track deadlines &amp; click dates for instant updates.</div>
+              <div class="text-xs font-extrabold text-white">Deadline Calendar</div>
+              <div class="text-[11px] text-blue-200 mt-1">View meeting schedules, target deadlines, and due items by date.</div>
             </div>
 
             <div class="p-4 rounded-2xl border border-white/10 transition hover:border-blue-400" style="background-color: #13315C;">
               <div class="w-9 h-9 rounded-xl flex items-center justify-center mb-2.5" style="background-color: #1D4ED8;">
                 <i data-lucide="kanban" class="w-4 h-4 text-white"></i>
               </div>
-              <div class="text-xs font-extrabold text-white">Table &amp; Board Views</div>
-              <div class="text-[11px] text-blue-200 mt-1">Filter, search, paginate, edit &amp; restore anytime.</div>
+              <div class="text-xs font-extrabold text-white">Action Tracking &amp; Recovery</div>
+              <div class="text-[11px] text-blue-200 mt-1">Manage deliverables, update status, and restore archived items.</div>
             </div>
           </div>
         </div>
 
         <div class="relative z-10 mt-10 pt-5 border-t border-white/10 text-xs text-blue-200 flex items-center justify-between">
           <span>RLLD OPCOM Portal</span>
-          <span class="px-2.5 py-1 rounded-full font-bold text-white" style="background-color: #1D4ED8;">Solid Blue UI</span>
+          <span>Management &amp; Accountability</span>
         </div>
       </div>
 
@@ -152,9 +152,9 @@ try {
                 <div class="text-xs font-extrabold text-slate-900">Admin (admin)</div>
                 <div class="text-[11px] text-slate-500 mt-0.5">Pass: opcom@admin</div>
               </button>
-              <button type="button" data-fill-user="jm" data-fill-pass="opcom@user"
+              <button type="button" data-fill-user="aian" data-fill-pass="opcom@user"
                       class="quick-fill text-left px-3.5 py-2.5 rounded-xl bg-white border border-blue-200 hover:border-blue-600 hover:shadow-sm transition">
-                <div class="text-xs font-extrabold text-slate-900">Coordinator (jm)</div>
+                <div class="text-xs font-extrabold text-slate-900">Aian (aian)</div>
                 <div class="text-[11px] text-slate-500 mt-0.5">Pass: opcom@user</div>
               </button>
             </div>

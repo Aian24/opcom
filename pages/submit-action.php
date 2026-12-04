@@ -130,7 +130,7 @@ render_header('Submit Action Item', 'submit', $user);
       <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
         <div>
           <label for="deadline" class="block text-xs font-extrabold uppercase tracking-wider text-slate-700 mb-1.5">
-            Deadline <span class="text-[10px] font-bold text-blue-700">(Calendar)</span>
+            Deadline
           </label>
           <div class="relative">
             <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-blue-700 pointer-events-none z-10">
@@ -149,7 +149,7 @@ render_header('Submit Action Item', 'submit', $user);
 
         <div>
           <label for="priority" class="block text-xs font-extrabold uppercase tracking-wider text-slate-700 mb-1.5">
-            Priority <span class="text-[10px] font-bold text-blue-700">(Excel Dropdown)</span>
+            Priority
           </label>
           <select id="priority" name="priority" class="opcom-select">
             <option value="">-- Select Priority --</option>
@@ -161,7 +161,7 @@ render_header('Submit Action Item', 'submit', $user);
 
         <div>
           <label for="status" class="block text-xs font-extrabold uppercase tracking-wider text-slate-700 mb-1.5">
-            Status <span class="text-[10px] font-bold text-blue-700">(Excel Dropdown)</span>
+            Status
           </label>
           <select id="status" name="status" class="opcom-select">
             <option value="">-- Select Status --</option>

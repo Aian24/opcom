@@ -141,7 +141,7 @@ if ($fresh) {
 // 1. Seed Core Admin & Coordinator Users
 $seedUsers = [
     ['admin', 'OPCOM Administrator', 'Executive / OPCOM', 'admin', 'opcom@admin'],
-    ['jm', 'JM (OPCOM Coordinator)', 'Executive / OPCOM', 'user', 'opcom@user'],
+    ['aian', 'Aian', 'Executive / OPCOM', 'user', 'opcom@user'],
 ];
 
 // Discover all unique Accountable Persons from the Excel Action Tracker sheet and register them as users

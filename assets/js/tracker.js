@@ -304,8 +304,8 @@ document.addEventListener('DOMContentLoaded', () => {
   // View Switching
   viewTableBtn?.addEventListener('click', () => {
     state.view = 'table';
-    viewTableBtn.className = 'px-3.5 py-1.5 rounded-lg text-xs font-bold bg-blue-600 text-white inline-flex items-center gap-1.5 transition';
-    viewBoardBtn.className = 'px-3.5 py-1.5 rounded-lg text-xs font-bold text-blue-200 hover:text-white inline-flex items-center gap-1.5 transition';
+    viewTableBtn.className = 'h-full px-3 rounded-lg text-xs font-bold bg-blue-600 text-white inline-flex items-center gap-1.5 transition';
+    viewBoardBtn.className = 'h-full px-3 rounded-lg text-xs font-bold text-blue-200 hover:text-white inline-flex items-center gap-1.5 transition';
     tableWrap.classList.remove('hidden');
     boardWrap.classList.add('hidden');
     boardWrap.classList.remove('grid');
@@ -314,8 +314,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
   viewBoardBtn?.addEventListener('click', () => {
     state.view = 'board';
-    viewBoardBtn.className = 'px-3.5 py-1.5 rounded-lg text-xs font-bold bg-blue-600 text-white inline-flex items-center gap-1.5 transition';
-    viewTableBtn.className = 'px-3.5 py-1.5 rounded-lg text-xs font-bold text-blue-200 hover:text-white inline-flex items-center gap-1.5 transition';
+    viewBoardBtn.className = 'h-full px-3 rounded-lg text-xs font-bold bg-blue-600 text-white inline-flex items-center gap-1.5 transition';
+    viewTableBtn.className = 'h-full px-3 rounded-lg text-xs font-bold text-blue-200 hover:text-white inline-flex items-center gap-1.5 transition';
     tableWrap.classList.add('hidden');
     boardWrap.classList.remove('hidden');
     boardWrap.classList.add('grid');

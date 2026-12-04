@@ -190,7 +190,7 @@ render_header('Users Management', 'users', $admin);
     <div class="px-6 py-5 text-white flex items-center justify-between shrink-0" style="background-color: #0B2545;">
       <div>
         <h3 id="user-drawer-title" class="text-base font-extrabold">Add New User</h3>
-        <p class="text-[11px] text-blue-200">Saved directly to `opcom_tracker.users` in MySQL</p>
+        <p class="text-[11px] text-blue-200">Create or update an OPCOM user account</p>
       </div>
       <button type="button" id="close-user-drawer" class="text-blue-200 hover:text-white p-1.5 rounded-lg hover:bg-white/10">
         <i data-lucide="x" class="w-5 h-5"></i>

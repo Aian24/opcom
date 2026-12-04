@@ -125,11 +125,11 @@ render_header('Submission Confirmation', 'submit', $user);
 
       <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
         <div>
-          <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-700 mb-1.5">Deadline (Calendar)</label>
+          <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-700 mb-1.5">Deadline</label>
           <input type="text" id="edit_deadline" name="deadline" value="<?= e($item['deadline'] ?? '') ?>" class="opcom-input opcom-datepicker" placeholder="Pick date..." />
         </div>
         <div>
-          <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-700 mb-1.5">Priority (Dropdown)</label>
+          <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-700 mb-1.5">Priority</label>
           <select id="edit_priority" name="priority" class="opcom-select">
             <option value="">-- Select Priority --</option>
             <?php foreach (PRIORITY_OPTIONS as $p): ?>
@@ -138,7 +138,7 @@ render_header('Submission Confirmation', 'submit', $user);
           </select>
         </div>
         <div>
-          <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-700 mb-1.5">Status (Dropdown)</label>
+          <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-700 mb-1.5">Status</label>
           <select id="edit_status" name="status" class="opcom-select">
             <option value="">-- Select Status --</option>
             <?php foreach (STATUS_OPTIONS as $s): ?>

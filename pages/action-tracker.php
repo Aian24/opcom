@@ -20,24 +20,24 @@ render_header('Action Tracker', 'tracker', $user);
   </div>
   <div class="flex flex-wrap items-center gap-2.5">
     <!-- View Switcher -->
-    <div class="inline-flex rounded-xl p-1" style="background-color: #13315C; border: 1px solid #2563EB;">
-      <button type="button" id="view-table-btn" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-blue-600 text-white inline-flex items-center gap-1.5 transition">
+    <div class="h-10 inline-flex items-center rounded-xl p-1" style="background-color: #13315C; border: 1px solid #2563EB;">
+      <button type="button" id="view-table-btn" class="h-full px-3 rounded-lg text-xs font-bold bg-blue-600 text-white inline-flex items-center gap-1.5 transition">
         <i data-lucide="table-2" class="w-3.5 h-3.5"></i>
         <span>Table View</span>
       </button>
-      <button type="button" id="view-board-btn" class="px-3.5 py-1.5 rounded-lg text-xs font-bold text-blue-200 hover:text-white inline-flex items-center gap-1.5 transition">
+      <button type="button" id="view-board-btn" class="h-full px-3 rounded-lg text-xs font-bold text-blue-200 hover:text-white inline-flex items-center gap-1.5 transition">
         <i data-lucide="kanban" class="w-3.5 h-3.5"></i>
         <span>Board View</span>
       </button>
     </div>
 
-    <a href="<?= e(BASE_URL) ?>/pages/deleted-actions.php" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-blue-100 hover:bg-blue-700 transition" style="background-color: #13315C; border: 1px solid #2563EB;">
+    <a href="<?= e(BASE_URL) ?>/pages/deleted-actions.php" class="h-10 inline-flex items-center gap-2 px-4 rounded-xl text-xs sm:text-sm font-bold text-blue-100 hover:bg-blue-700 transition" style="background-color: #13315C; border: 1px solid #2563EB;">
       <i data-lucide="archive-restore" class="w-4 h-4"></i>
       <span>Deleted</span>
-      <span id="tracker-trash-pill" class="px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-blue-600 text-white">0</span>
+      <span id="tracker-trash-pill" class="px-2 py-0.5 leading-none rounded-full text-[11px] font-extrabold bg-blue-600 text-white">0</span>
     </a>
 
-    <a href="<?= e(BASE_URL) ?>/pages/submit-action.php" class="btn-primary inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold">
+    <a href="<?= e(BASE_URL) ?>/pages/submit-action.php" class="h-10 btn-primary inline-flex items-center gap-2 px-4 rounded-xl text-xs sm:text-sm font-bold">
       <i data-lucide="plus-circle" class="w-4 h-4"></i>
       <span>Add Action</span>
     </a>
@@ -246,7 +246,7 @@ render_header('Action Tracker', 'tracker', $user);
       </div>
 
       <div>
-        <label class="block text-xs font-extrabold uppercase text-slate-600 mb-1.5">Deadline (Calendar)</label>
+        <label class="block text-xs font-extrabold uppercase text-slate-600 mb-1.5">Deadline</label>
         <input type="text" name="deadline" id="edit-deadline" class="opcom-input opcom-datepicker" placeholder="Pick target date..." />
         <div class="mt-2 flex flex-wrap gap-1.5">
           <button type="button" class="date-preset-btn" data-date-preset="0" data-date-target="edit-deadline">Today</button>
