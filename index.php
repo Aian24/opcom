@@ -40,32 +40,32 @@ try {
   <!-- Solid Top Accent -->
   <div class="h-1.5 w-full" style="background-color: #1D4ED8;"></div>
 
-  <div class="flex-1 flex items-center justify-center px-4 sm:px-8 lg:px-12 py-6 sm:py-10">
-    <div class="w-full max-w-7xl bg-white rounded-3xl border border-slate-200 shadow-2xl overflow-hidden grid grid-cols-1 lg:grid-cols-12 animate-fade-up">
+  <div class="flex-1 flex items-center justify-center px-3 sm:px-8 lg:px-12 py-4 sm:py-10">
+    <div class="w-full max-w-7xl bg-white rounded-2xl sm:rounded-3xl border border-slate-200 shadow-2xl overflow-hidden grid grid-cols-1 lg:grid-cols-12 animate-fade-up">
 
-      <!-- Left Solid Navy Interactive Preview Panel -->
-      <div class="lg:col-span-6 p-8 sm:p-12 text-white flex flex-col justify-between relative overflow-hidden" style="background-color: #0B2545;">
-        <div class="absolute -right-14 -top-14 w-52 h-52 rounded-3xl opacity-20 animate-float-slow" style="background-color: #2563EB;"></div>
-        <div class="absolute -left-12 -bottom-16 w-56 h-56 rounded-full opacity-15" style="background-color: #3B82F6;"></div>
+      <!-- Left Solid Navy Branding Panel (Compact Hero on Mobile, Full Panel on Desktop) -->
+      <div class="lg:col-span-6 min-w-0 p-5 sm:p-8 lg:p-12 text-white flex flex-col justify-between relative overflow-hidden" style="background-color: #0B2545;">
+        <div class="hidden lg:block absolute -right-14 -top-14 w-52 h-52 rounded-3xl opacity-20 animate-float-slow pointer-events-none" style="background-color: #2563EB;"></div>
+        <div class="hidden lg:block absolute -left-12 -bottom-16 w-56 h-56 rounded-full opacity-15 pointer-events-none" style="background-color: #3B82F6;"></div>
 
         <div class="relative z-10">
-          <div class="flex items-center gap-3.5">
-            <img src="<?= e($baseUrl) ?>/images/opcom-logo.svg" alt="OPCOM" class="w-12 h-12 rounded-2xl shadow-lg" />
-            <div>
-              <span class="text-2xl font-extrabold tracking-tight block leading-none">OPCOM</span>
-              <span class="text-xs font-bold uppercase tracking-widest text-blue-300">Operations Committee</span>
+          <div class="flex items-center gap-3">
+            <img src="<?= e($baseUrl) ?>/images/opcom-logo.svg" alt="OPCOM" class="w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl shadow-lg shrink-0" />
+            <div class="min-w-0">
+              <span class="text-xl sm:text-2xl font-extrabold tracking-tight block leading-none">OPCOM</span>
+              <span class="text-[10px] sm:text-xs font-bold uppercase tracking-widest text-blue-300 block mt-0.5">Operations Committee</span>
             </div>
           </div>
 
-          <h1 class="mt-9 text-3xl sm:text-4xl font-extrabold leading-tight tracking-tight">
+          <h1 class="mt-4 lg:mt-9 text-xl sm:text-3xl lg:text-4xl font-extrabold leading-tight tracking-tight">
             Meeting Productivity &amp; Action Tracker
           </h1>
-          <p class="mt-3.5 text-sm text-blue-100 leading-relaxed max-w-md">
+          <p class="mt-2 lg:mt-3.5 text-xs sm:text-sm text-blue-100 leading-relaxed max-w-md">
             Centralized workspace for management minutes, real-time KPI monitoring, deadline tracking, and department accountability.
           </p>
 
-          <!-- Feature Highlights -->
-          <div class="mt-8 grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <!-- Feature Highlights (Desktop) -->
+          <div class="hidden lg:grid mt-8 grid-cols-2 gap-3">
             <div class="p-4 rounded-2xl border border-white/10 transition hover:border-blue-400" style="background-color: #13315C;">
               <div class="w-9 h-9 rounded-xl flex items-center justify-center mb-2.5" style="background-color: #1D4ED8;">
                 <i data-lucide="calendar-days" class="w-4 h-4 text-white"></i>
@@ -84,29 +84,29 @@ try {
           </div>
         </div>
 
-        <div class="relative z-10 mt-10 pt-5 border-t border-white/10 text-xs text-blue-200 flex items-center justify-between">
+        <div class="hidden lg:flex relative z-10 mt-10 pt-5 border-t border-white/10 text-xs text-blue-200 items-center justify-between">
           <span>RLLD OPCOM Portal</span>
           <span>Management &amp; Accountability</span>
         </div>
       </div>
 
       <!-- Right Modern Login Form -->
-      <div class="lg:col-span-6 p-8 sm:p-12 flex flex-col justify-center bg-white">
+      <div class="lg:col-span-6 min-w-0 p-5 sm:p-8 lg:p-12 flex flex-col justify-center bg-white">
         <div class="max-w-md w-full mx-auto">
-          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold mb-4" style="background-color: #EFF6FF; color: #1D4ED8;">
-            <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-[11px] sm:text-xs font-bold mb-3 sm:mb-4" style="background-color: #EFF6FF; color: #1D4ED8;">
+            <i data-lucide="shield-check" class="w-3.5 h-3.5 shrink-0"></i>
             <span>Secure Workspace Sign In</span>
           </div>
 
-          <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">Welcome back</h2>
-          <p class="mt-1.5 text-sm text-slate-500">Sign in to access your OPCOM Dashboard and Action Tracker.</p>
+          <h2 class="text-xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">Welcome back</h2>
+          <p class="mt-1 text-xs sm:text-sm text-slate-500">Sign in to access your OPCOM Dashboard and Action Tracker.</p>
 
-          <div id="login-error" class="hidden mt-5 p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm flex items-center gap-2.5 animate-fade-in">
+          <div id="login-error" class="hidden mt-4 p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs sm:text-sm flex items-center gap-2.5 animate-fade-in">
             <i data-lucide="alert-circle" class="w-4 h-4 shrink-0"></i>
             <span id="login-error-text"></span>
           </div>
 
-          <form id="login-form" class="mt-6 space-y-5" novalidate>
+          <form id="login-form" class="mt-5 space-y-4 sm:space-y-5" novalidate>
             <div>
               <label for="username" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">Username</label>
               <div class="relative">
@@ -134,33 +134,33 @@ try {
               </div>
             </div>
 
-            <button id="login-submit" type="submit" class="btn-primary w-full py-3.5 px-4 rounded-xl text-sm font-bold flex items-center justify-center gap-2">
+            <button id="login-submit" type="submit" class="btn-primary w-full py-3 sm:py-3.5 px-4 rounded-xl text-sm font-bold flex items-center justify-center gap-2">
               <span>Sign In to OPCOM</span>
               <i data-lucide="arrow-right" class="w-4 h-4"></i>
             </button>
           </form>
 
           <!-- Interactive Quick-Fill Accounts -->
-          <div class="mt-7 p-4 rounded-2xl border border-blue-200" style="background-color: #EFF6FF;">
-            <div class="flex items-center justify-between gap-2 mb-2.5">
-              <span class="text-xs font-extrabold uppercase tracking-wider text-blue-900">Quick Access Accounts</span>
-              <span class="text-[11px] font-bold text-blue-700">Default user pass: opcom@user</span>
+          <div class="mt-5 sm:mt-7 p-3.5 sm:p-4 rounded-2xl border border-blue-200" style="background-color: #EFF6FF;">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-0.5 mb-2.5">
+              <span class="text-[11px] sm:text-xs font-extrabold uppercase tracking-wider text-blue-900">Quick Access Accounts</span>
+              <span class="text-[11px] font-semibold text-blue-700">User pass: opcom@user</span>
             </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-2.5">
+            <div class="grid grid-cols-2 gap-2 mb-2.5">
               <button type="button" data-fill-user="admin" data-fill-pass="opcom@admin"
-                      class="quick-fill text-left px-3.5 py-2.5 rounded-xl bg-white border border-blue-200 hover:border-blue-600 hover:shadow-sm transition">
-                <div class="text-xs font-extrabold text-slate-900">Admin (admin)</div>
-                <div class="text-[11px] text-slate-500 mt-0.5">Pass: opcom@admin</div>
+                      class="quick-fill text-left px-3 py-2 rounded-xl bg-white border border-blue-200 hover:border-blue-600 hover:shadow-sm transition min-w-0">
+                <div class="text-xs font-extrabold text-slate-900 truncate">Admin</div>
+                <div class="text-[10px] sm:text-[11px] text-slate-500 truncate mt-0.5">@admin</div>
               </button>
               <button type="button" data-fill-user="aian" data-fill-pass="opcom@user"
-                      class="quick-fill text-left px-3.5 py-2.5 rounded-xl bg-white border border-blue-200 hover:border-blue-600 hover:shadow-sm transition">
-                <div class="text-xs font-extrabold text-slate-900">Aian (aian)</div>
-                <div class="text-[11px] text-slate-500 mt-0.5">Pass: opcom@user</div>
+                      class="quick-fill text-left px-3 py-2 rounded-xl bg-white border border-blue-200 hover:border-blue-600 hover:shadow-sm transition min-w-0">
+                <div class="text-xs font-extrabold text-slate-900 truncate">Aian</div>
+                <div class="text-[10px] sm:text-[11px] text-slate-500 truncate mt-0.5">@aian</div>
               </button>
             </div>
             <?php if (!empty($demoUsers)): ?>
-            <select id="quick-user-select" class="opcom-select text-xs bg-white">
-              <option value="">Or pick a registered OPCOM user to auto-fill...</option>
+            <select id="quick-user-select" class="opcom-select text-xs bg-white w-full truncate">
+              <option value="">Pick a registered user...</option>
               <?php foreach ($demoUsers as $du): ?>
               <option value="<?= e($du['username']) ?>" data-role="<?= e($du['role']) ?>">
                 <?= e($du['full_name']) ?><?= !empty($du['department']) ? ' — ' . e($du['department']) : '' ?> (@<?= e($du['username']) ?>)
