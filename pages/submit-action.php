@@ -174,6 +174,21 @@ render_header('Submit Action Item', 'submit', $user);
         </div>
       </div>
 
+      <?php if (!empty($suggestions['meetings'])): ?>
+      <div>
+        <label for="meeting_id" class="block text-xs font-extrabold uppercase tracking-wider text-slate-700 mb-1.5">
+          OPCOM Meeting Session
+        </label>
+        <select id="meeting_id" name="meeting_id" class="opcom-select">
+          <?php foreach ($suggestions['meetings'] as $idx => $m): ?>
+          <option value="<?= (int) $m['id'] ?>" <?= $idx === 0 ? 'selected' : '' ?>>
+            <?= e(date('M d, Y', strtotime($m['meeting_date']))) ?> — <?= e($m['meeting_title']) ?>
+          </option>
+          <?php endforeach; ?>
+        </select>
+      </div>
+      <?php endif; ?>
+
       <!-- Submit Bar -->
       <div class="flex flex-wrap items-center justify-between gap-3 pt-5 border-t border-slate-200">
         <a href="<?= e(BASE_URL) ?>/pages/action-tracker.php" class="btn-secondary px-4 py-2.5 rounded-xl text-sm font-semibold inline-flex items-center gap-2">

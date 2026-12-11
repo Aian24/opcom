@@ -55,9 +55,31 @@ if ($method === 'GET' && $action === 'export_sql') {
     PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;\n\n";
 
+    echo "CREATE TABLE IF NOT EXISTS `meetings` (
+    `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    `meeting_title` VARCHAR(150) NOT NULL DEFAULT 'OPCOM | MEETING ACTION DASHBOARD',
+    `meeting_subtitle` VARCHAR(255) NOT NULL DEFAULT 'Management minutes, commitments, accountability and results monitoring',
+    `meeting_date` DATE NOT NULL,
+    `meeting_time` TIME NULL DEFAULT '09:00:00',
+    `location` VARCHAR(150) NULL DEFAULT NULL,
+    `meeting_chair` VARCHAR(100) NOT NULL DEFAULT 'OPCOM',
+    `prepared_by` VARCHAR(100) NOT NULL DEFAULT 'JM',
+    `attendees` TEXT NULL,
+    `next_meeting_date` DATE NULL,
+    `next_meeting_time` TIME NULL DEFAULT NULL,
+    `next_meeting_location` VARCHAR(150) NULL DEFAULT NULL,
+    `executive_notes` TEXT NULL,
+    `status` ENUM('Scheduled', 'In Progress', 'Completed') NOT NULL DEFAULT 'Scheduled',
+    `created_by` INT UNSIGNED NULL DEFAULT NULL,
+    `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;\n\n";
+
     echo "CREATE TABLE IF NOT EXISTS `action_items` (
     `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
     `action_code` VARCHAR(20) NOT NULL,
+    `meeting_id` INT UNSIGNED NULL DEFAULT NULL,
     `business_area` VARCHAR(120) NOT NULL,
     `deliverable` TEXT NOT NULL,
     `actions_to_take` TEXT NULL,
@@ -87,7 +109,7 @@ if ($method === 'GET' && $action === 'export_sql') {
     PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;\n\n";
 
-    echo "TRUNCATE TABLE `activity_logs`;\nTRUNCATE TABLE `action_items`;\nTRUNCATE TABLE `meeting_settings`;\nTRUNCATE TABLE `users`;\n\n";
+    echo "TRUNCATE TABLE `activity_logs`;\nTRUNCATE TABLE `action_items`;\nTRUNCATE TABLE `meetings`;\nTRUNCATE TABLE `meeting_settings`;\nTRUNCATE TABLE `users`;\n\n";
 
     foreach ($pdo->query('SELECT * FROM users ORDER BY id ASC')->fetchAll() as $u) {
         echo sprintf(
@@ -105,11 +127,20 @@ if ($method === 'GET' && $action === 'export_sql') {
     }
     echo "\n";
 
+    foreach ($pdo->query('SELECT * FROM meetings ORDER BY id ASC')->fetchAll() as $m) {
+        echo sprintf(
+            "INSERT INTO `meetings` (`id`,`meeting_title`,`meeting_subtitle`,`meeting_date`,`meeting_time`,`location`,`meeting_chair`,`prepared_by`,`attendees`,`next_meeting_date`,`next_meeting_time`,`next_meeting_location`,`executive_notes`,`status`,`created_by`) VALUES (%d,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s);\n",
+            (int) $m['id'], $q($m['meeting_title']), $q($m['meeting_subtitle']), $q($m['meeting_date']), $q($m['meeting_time']), $q($m['location']), $q($m['meeting_chair']), $q($m['prepared_by']), $q($m['attendees']), $q($m['next_meeting_date']), $q($m['next_meeting_time']), $q($m['next_meeting_location']), $q($m['executive_notes']), $q($m['status']), $m['created_by'] !== null ? (string) (int) $m['created_by'] : 'NULL'
+        );
+    }
+    echo "\n";
+
     foreach ($pdo->query('SELECT * FROM action_items ORDER BY id ASC')->fetchAll() as $a) {
         echo sprintf(
-            "INSERT INTO `action_items` (`id`,`action_code`,`business_area`,`deliverable`,`actions_to_take`,`expected_results`,`accountable_user_id`,`accountable_person`,`deadline`,`priority`,`status`,`created_by`,`updated_by`,`deleted_by`,`deleted_at`,`created_at`) VALUES (%d,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s);\n",
+            "INSERT INTO `action_items` (`id`,`action_code`,`meeting_id`,`business_area`,`deliverable`,`actions_to_take`,`expected_results`,`accountable_user_id`,`accountable_person`,`deadline`,`priority`,`status`,`created_by`,`updated_by`,`deleted_by`,`deleted_at`,`created_at`) VALUES (%d,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s);\n",
             (int) $a['id'],
             $q($a['action_code']),
+            $a['meeting_id'] !== null ? (string) (int) $a['meeting_id'] : 'NULL',
             $q($a['business_area']),
             $q($a['deliverable']),
             $q($a['actions_to_take']),

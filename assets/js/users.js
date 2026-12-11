@@ -23,6 +23,33 @@ document.addEventListener('DOMContentLoaded', () => {
     dbPanel.classList.toggle('hidden');
   });
 
+  const deployPanel = document.getElementById('deploy-guide-panel');
+  document.getElementById('toggle-deploy-btn')?.addEventListener('click', () => {
+    deployPanel?.classList.toggle('hidden');
+  });
+
+  document.getElementById('pull-github-btn')?.addEventListener('click', async () => {
+    const btn = document.getElementById('pull-github-btn');
+    btn.disabled = true;
+    try {
+      const res = await OPCOM.api('deploy.php?action=pull', { method: 'POST' });
+      OPCOM.toast(res.output || 'Pulled latest from GitHub!', 'success');
+    } catch (err) {
+      OPCOM.toast(err.message, 'error');
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  document.getElementById('fix-lowercase-btn')?.addEventListener('click', async () => {
+    try {
+      const res = await OPCOM.api('deploy.php?action=fix_lowercase', { method: 'POST' });
+      OPCOM.toast(res.message, res.ok ? 'success' : 'warning');
+    } catch (err) {
+      OPCOM.toast(err.message, 'error');
+    }
+  });
+
   let currentUsers = [];
   let deleteUserId = null;
 

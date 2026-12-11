@@ -37,7 +37,7 @@ function render_header(string $pageTitle, string $activeNav, array $user, bool $
   <?php endif; ?>
   <link rel="stylesheet" href="<?= e($baseUrl) ?>/assets/css/opcom.css" />
 </head>
-<body data-base-url="<?= e($baseUrl) ?>" data-user-role="<?= e($user['role'] ?? 'user') ?>" data-user-id="<?= (int) ($user['id'] ?? 0) ?>" class="min-h-screen bg-slate-100 text-slate-900 flex flex-col">
+<body data-base-url="<?= e($baseUrl) ?>" data-user-role="<?= e($user['role'] ?? 'user') ?>" data-user-id="<?= (int) ($user['id'] ?? 0) ?>" class="min-h-screen bg-slate-100 text-slate-900 flex flex-col overflow-x-hidden">
 
   <!-- Solid Top Accent Bar -->
   <div class="h-1 w-full" style="background-color: #1D4ED8;"></div>
@@ -174,7 +174,7 @@ function render_header(string $pageTitle, string $activeNav, array $user, bool $
   </header>
 
   <!-- Full-Width Workspace Content with Balanced Left/Right Margins -->
-  <main class="flex-1 w-full px-4 sm:px-6 lg:px-10 py-6 sm:py-8">
+  <main class="flex-1 w-full min-w-0 px-3 sm:px-6 lg:px-10 py-5 sm:py-8">
     <?php
 }
 

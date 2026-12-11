@@ -157,11 +157,12 @@ if ($method === 'POST') {
 
         $stmt = $pdo->prepare(
             'INSERT INTO action_items
-             (action_code, business_area, deliverable, actions_to_take, expected_results, accountable_user_id, accountable_person, deadline, priority, status, created_by, updated_by)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+             (action_code, meeting_id, business_area, deliverable, actions_to_take, expected_results, accountable_user_id, accountable_person, deadline, priority, status, created_by, updated_by)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
         );
         $stmt->execute([
             $actionCode,
+            $d['meeting_id'],
             $d['business_area'],
             $d['deliverable'],
             $d['actions_to_take'],
@@ -232,11 +233,12 @@ if ($method === 'PUT' || $method === 'PATCH') {
     $d = $validated['data'];
     $stmt = $pdo->prepare(
         'UPDATE action_items
-         SET business_area = ?, deliverable = ?, actions_to_take = ?, expected_results = ?,
+         SET meeting_id = ?, business_area = ?, deliverable = ?, actions_to_take = ?, expected_results = ?,
              accountable_user_id = ?, accountable_person = ?, deadline = ?, priority = ?, status = ?, updated_by = ?
          WHERE id = ?'
     );
     $stmt->execute([
+        $d['meeting_id'],
         $d['business_area'],
         $d['deliverable'],
         $d['actions_to_take'],

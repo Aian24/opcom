@@ -31,9 +31,33 @@ CREATE TABLE IF NOT EXISTS `meeting_settings` (
     PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE IF NOT EXISTS `meetings` (
+    `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    `meeting_title` VARCHAR(150) NOT NULL DEFAULT 'OPCOM | MEETING ACTION DASHBOARD',
+    `meeting_subtitle` VARCHAR(255) NOT NULL DEFAULT 'Management minutes, commitments, accountability and results monitoring',
+    `meeting_date` DATE NOT NULL,
+    `meeting_time` TIME NULL DEFAULT '09:00:00',
+    `location` VARCHAR(150) NULL DEFAULT NULL,
+    `meeting_chair` VARCHAR(100) NOT NULL DEFAULT 'OPCOM',
+    `prepared_by` VARCHAR(100) NOT NULL DEFAULT 'JM',
+    `attendees` TEXT NULL,
+    `next_meeting_date` DATE NULL,
+    `next_meeting_time` TIME NULL DEFAULT NULL,
+    `next_meeting_location` VARCHAR(150) NULL DEFAULT NULL,
+    `executive_notes` TEXT NULL,
+    `status` ENUM('Scheduled', 'In Progress', 'Completed') NOT NULL DEFAULT 'Scheduled',
+    `created_by` INT UNSIGNED NULL DEFAULT NULL,
+    `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (`id`),
+    KEY `idx_meetings_date` (`meeting_date`),
+    CONSTRAINT `fk_meetings_created_by` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE IF NOT EXISTS `action_items` (
     `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
     `action_code` VARCHAR(20) NOT NULL,
+    `meeting_id` INT UNSIGNED NULL DEFAULT NULL,
     `business_area` VARCHAR(120) NOT NULL,
     `deliverable` TEXT NOT NULL,
     `actions_to_take` TEXT NULL,
@@ -57,6 +81,8 @@ CREATE TABLE IF NOT EXISTS `action_items` (
     KEY `idx_action_items_deadline` (`deadline`),
     KEY `idx_action_items_business_area` (`business_area`),
     KEY `idx_action_items_accountable_user` (`accountable_user_id`),
+    KEY `idx_action_items_meeting` (`meeting_id`),
+    CONSTRAINT `fk_action_meeting` FOREIGN KEY (`meeting_id`) REFERENCES `meetings` (`id`) ON DELETE SET NULL,
     CONSTRAINT `fk_action_accountable_user` FOREIGN KEY (`accountable_user_id`) REFERENCES `users` (`id`) ON DELETE SET NULL,
     CONSTRAINT `fk_action_created_by` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
     CONSTRAINT `fk_action_updated_by` FOREIGN KEY (`updated_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,

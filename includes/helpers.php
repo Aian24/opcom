@@ -109,6 +109,12 @@ function validate_action_payload(array $input, ?PDO $pdo = null, ?array $actingU
     $deadline = trim((string) ($input['deadline'] ?? ''));
     $priority = trim((string) ($input['priority'] ?? ''));
     $status = trim((string) ($input['status'] ?? ''));
+    $meetingId = isset($input['meeting_id']) && $input['meeting_id'] !== '' ? (int) $input['meeting_id'] : null;
+
+    if ($meetingId === null && $isCreate && $pdo instanceof PDO) {
+        $latestM = $pdo->query('SELECT id FROM meetings ORDER BY meeting_date DESC, id DESC LIMIT 1')->fetchColumn();
+        $meetingId = $latestM ? (int) $latestM : null;
+    }
 
     // Enforce logged-in user attribution for non-admin users on create (and when editing their accountable field)
     if ($actingUser && ($actingUser['role'] ?? 'user') !== 'admin') {
@@ -169,6 +175,7 @@ function validate_action_payload(array $input, ?PDO $pdo = null, ?array $actingU
     return [
         'errors' => $errors,
         'data' => [
+            'meeting_id' => $meetingId,
             'business_area' => $businessArea,
             'deliverable' => $deliverable,
             'actions_to_take' => $actionsToTake !== '' ? $actionsToTake : null,
@@ -210,32 +217,109 @@ function get_action_suggestions(PDO $pdo): array
         "SELECT id, username, full_name, department, role FROM users WHERE is_active = 1 ORDER BY full_name ASC"
     )->fetchAll();
 
+    $meetings = $pdo->query(
+        "SELECT id, meeting_title, meeting_date, meeting_time FROM meetings ORDER BY meeting_date DESC, id DESC"
+    )->fetchAll();
+
     return [
         'business_areas' => $areas,
         'accountable_persons' => $owners,
         'users' => $users,
+        'meetings' => $meetings,
     ];
 }
 
 /**
- * Builds complete OPCOM Dashboard statistics and dynamic narrative summaries.
+ * Builds complete OPCOM Dashboard statistics, meetings list, next meeting resolution, and narrative summaries.
  */
-function build_dashboard_summary(PDO $pdo): array
+function build_dashboard_summary(PDO $pdo, ?int $meetingId = null, string $scope = 'all'): array
 {
-    $settings = $pdo->query('SELECT * FROM meeting_settings ORDER BY id ASC LIMIT 1')->fetch();
-    if (!$settings) {
-        $settings = [
+    $meetingRows = $pdo->query(
+        'SELECT m.*, (SELECT COUNT(*) FROM action_items a WHERE a.deleted_at IS NULL AND a.meeting_id = m.id) AS action_count
+         FROM meetings m ORDER BY m.meeting_date DESC, m.meeting_time DESC, m.id DESC'
+    )->fetchAll();
+
+    $meetings = [];
+    foreach ($meetingRows as $m) {
+        $att = [];
+        if (!empty($m['attendees'])) {
+            $dec = json_decode((string) $m['attendees'], true);
+            if (is_array($dec)) {
+                $att = array_values(array_filter(array_map('trim', $dec), static fn($v) => $v !== ''));
+            }
+        }
+        $m['id'] = (int) $m['id'];
+        $m['action_count'] = (int) ($m['action_count'] ?? 0);
+        $m['attendees'] = $att;
+        $m['meeting_time'] = !empty($m['meeting_time']) ? substr((string) $m['meeting_time'], 0, 5) : '';
+        $m['next_meeting_time'] = !empty($m['next_meeting_time']) ? substr((string) $m['next_meeting_time'], 0, 5) : '';
+        $meetings[] = $m;
+    }
+
+    $activeMeeting = null;
+    if ($meetingId !== null) {
+        foreach ($meetings as $m) {
+            if ($m['id'] === $meetingId) {
+                $activeMeeting = $m;
+                break;
+            }
+        }
+    }
+    if (!$activeMeeting && !empty($meetings)) {
+        // Default to most recent meeting on or before today, otherwise earliest upcoming
+        $todayStr = date('Y-m-d');
+        foreach ($meetings as $m) {
+            if ($m['meeting_date'] <= $todayStr) {
+                $activeMeeting = $m;
+                break;
+            }
+        }
+        if (!$activeMeeting) {
+            $activeMeeting = $meetings[count($meetings) - 1];
+        }
+    }
+    if (!$activeMeeting) {
+        $activeMeeting = [
+            'id' => 0,
             'meeting_title' => 'OPCOM | MEETING ACTION DASHBOARD',
             'meeting_subtitle' => 'Management minutes, commitments, accountability and results monitoring',
             'meeting_date' => date('Y-m-d'),
+            'meeting_time' => '09:00',
+            'location' => 'Head Office Conference Room',
             'meeting_chair' => 'OPCOM',
             'prepared_by' => 'JM',
+            'attendees' => [],
             'next_meeting_date' => null,
+            'next_meeting_time' => '',
+            'next_meeting_location' => null,
             'executive_notes' => '',
+            'status' => 'Scheduled',
+            'action_count' => 0,
         ];
     }
 
-    $rows = $pdo->query('SELECT * FROM action_items WHERE deleted_at IS NULL ORDER BY id ASC')->fetchAll();
+    // Resolve Next Meeting dynamically: prefer the earliest scheduled meeting after activeMeeting
+    $nextMeetingRecord = null;
+    $activeKey = $activeMeeting['meeting_date'] . ' ' . ($activeMeeting['meeting_time'] ?: '00:00');
+    $ascMeetings = array_reverse($meetings);
+    foreach ($ascMeetings as $m) {
+        if ($m['id'] === $activeMeeting['id']) {
+            continue;
+        }
+        $mKey = $m['meeting_date'] . ' ' . ($m['meeting_time'] ?: '00:00');
+        if ($mKey > $activeKey) {
+            $nextMeetingRecord = $m;
+            break;
+        }
+    }
+
+    if ($scope === 'meeting' && $activeMeeting['id'] > 0) {
+        $stmt = $pdo->prepare('SELECT * FROM action_items WHERE deleted_at IS NULL AND meeting_id = ? ORDER BY id ASC');
+        $stmt->execute([$activeMeeting['id']]);
+        $rows = $stmt->fetchAll();
+    } else {
+        $rows = $pdo->query('SELECT * FROM action_items WHERE deleted_at IS NULL ORDER BY id ASC')->fetchAll();
+    }
 
     $statusCounts = [
         'Started' => 0,
@@ -370,7 +454,11 @@ function build_dashboard_summary(PDO $pdo): array
     $deletedCount = (int) $pdo->query('SELECT COUNT(*) FROM action_items WHERE deleted_at IS NOT NULL')->fetchColumn();
 
     return [
-        'settings' => $settings,
+        'settings' => $activeMeeting,
+        'active_meeting' => $activeMeeting,
+        'next_meeting' => $nextMeetingRecord,
+        'meetings' => $meetings,
+        'scope' => $scope,
         'kpis' => [
             'total_actions' => $total,
             'completed' => $completed,

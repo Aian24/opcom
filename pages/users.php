@@ -34,6 +34,10 @@ render_header('Users Management', 'users', $admin);
       <i data-lucide="database-backup" class="w-4 h-4"></i>
       <span>Download phpMyAdmin .SQL</span>
     </a>
+    <button id="toggle-deploy-btn" type="button" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-blue-100 hover:bg-blue-700 transition" style="background-color: #13315C; border: 1.5px solid #2563EB;">
+      <i data-lucide="git-branch" class="w-4 h-4"></i>
+      <span>GitHub Auto-Pull &amp; /opcom</span>
+    </button>
     <button id="toggle-db-guide-btn" type="button" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-slate-900 bg-white hover:bg-blue-50 transition">
       <i data-lucide="database" class="w-4 h-4 text-blue-700"></i>
       <span>phpMyAdmin &amp; Triggers Info</span>
@@ -42,6 +46,44 @@ render_header('Users Management', 'users', $admin);
       <i data-lucide="user-plus" class="w-4 h-4"></i>
       <span>Add New User</span>
     </button>
+  </div>
+</section>
+
+<!-- Collapsible GitHub Auto-Pull & Bluehost /opcom Panel -->
+<section id="deploy-guide-panel" class="hidden opcom-card p-6 mb-6 border-l-4 border-l-blue-700 animate-fade-in">
+  <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+    <div>
+      <h2 class="text-base font-extrabold text-slate-900">Bluehost GitHub Auto-Pull &amp; Lowercase /opcom URL Setup</h2>
+      <p class="text-xs text-slate-500 mt-0.5">Target folder: <code class="px-1.5 py-0.5 rounded bg-slate-100">public_html/builder-lclopezresources.com/OPCOM</code></p>
+    </div>
+    <div class="flex flex-wrap items-center gap-2">
+      <button id="fix-lowercase-btn" type="button" class="btn-secondary px-3.5 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1.5">
+        <i data-lucide="link" class="w-3.5 h-3.5 text-blue-700"></i>
+        <span>Enable /opcom → /OPCOM</span>
+      </button>
+      <button id="pull-github-btn" type="button" class="btn-primary px-3.5 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1.5">
+        <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+        <span>Pull Latest from GitHub</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 text-xs text-slate-700">
+    <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+      <div class="font-extrabold text-slate-900 uppercase tracking-wider">Option A: GitHub Webhook (Instant Auto-Pull)</div>
+      <ol class="list-decimal pl-4 space-y-1">
+        <li>In GitHub repo → <strong>Settings → Webhooks → Add webhook</strong>.</li>
+        <li><strong>Payload URL:</strong> <code class="px-1.5 py-0.5 rounded bg-white border break-all">https://lclopezresources.com/OPCOM/api/deploy.php</code></li>
+        <li><strong>Content type:</strong> <code class="px-1 py-0.5 rounded bg-white border">application/json</code> · <strong>Secret:</strong> <code class="px-1.5 py-0.5 rounded bg-white border"><?= e(DEPLOY_SECRET) ?></code></li>
+        <li>If Bluehost restricts PHP <code class="px-1 py-0.5 rounded bg-white border">exec()</code>, set a cPanel Cron Job: <code class="px-1.5 py-0.5 rounded bg-white border block mt-1">*/2 * * * * cd ~/public_html/builder-lclopezresources.com/OPCOM && git pull origin main >/dev/null 2>&1</code></li>
+      </ol>
+    </div>
+    <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+      <div class="font-extrabold text-slate-900 uppercase tracking-wider">Fix lclopezresources.com/opcom 404 on Linux</div>
+      <p>Click <strong>Enable /opcom → /OPCOM</strong> above (or add this inside <code class="px-1 py-0.5 rounded bg-white border">public_html/builder-lclopezresources.com/.htaccess</code>):</p>
+      <pre class="p-2.5 rounded-lg bg-slate-900 text-blue-100 text-[11px] overflow-x-auto">RewriteEngine On
+RewriteRule ^opcom(/.*)?$ /OPCOM$1 [R=301,L]</pre>
+    </div>
   </div>
 </section>
 

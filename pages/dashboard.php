@@ -5,65 +5,186 @@ require_once __DIR__ . '/../includes/layout.php';
 
 $user = require_auth_page();
 $pdo = get_db();
-$summary = build_dashboard_summary($pdo);
-$settings = $summary['settings'];
+
+$meetingId = isset($_GET['meeting_id']) && $_GET['meeting_id'] !== '' ? (int) $_GET['meeting_id'] : null;
+$scope = ($_GET['scope'] ?? 'all') === 'meeting' ? 'meeting' : 'all';
+
+$summary = build_dashboard_summary($pdo, $meetingId, $scope);
+$activeMeeting = $summary['active_meeting'];
+$nextMeeting = $summary['next_meeting'];
+$allMeetings = $summary['meetings'];
 $kpis = $summary['kpis'];
+$suggestions = get_action_suggestions($pdo);
+
+$formatTime12 = static function (?string $t): string {
+    if (!$t) {
+        return '';
+    }
+    $dt = DateTimeImmutable::createFromFormat('H:i', substr($t, 0, 5));
+    return $dt ? $dt->format('g:i A') : $t;
+};
 
 render_header('OPCOM Dashboard', 'dashboard', $user, true);
 ?>
 
-<!-- Full-Width Executive Hero Banner (Solid Navy) -->
-<section class="rounded-2xl p-6 sm:p-8 text-white mb-6 animate-fade-up" style="background-color: #0B2545;">
-  <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
-    <div>
-      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider mb-3" style="background-color: #1D4ED8;">
-        <i data-lucide="activity" class="w-3.5 h-3.5"></i>
-        <span>Live Executive Dashboard</span>
+<!-- Full-Width Executive Meeting Hero Banner -->
+<section class="rounded-2xl p-4 sm:p-7 text-white mb-6 animate-fade-up overflow-hidden" style="background-color: #0B2545;">
+  <!-- Top Row: Meeting Switcher & Action Buttons -->
+  <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4 min-w-0">
+    <div class="min-w-0 flex-1">
+      <div class="flex flex-wrap items-center gap-2 mb-2.5 min-w-0">
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider shrink-0" style="background-color: #1D4ED8;">
+          <i data-lucide="activity" class="w-3.5 h-3.5"></i>
+          <span><?= e($activeMeeting['status'] ?? 'Scheduled') ?></span>
+        </span>
+
+        <!-- Meeting Selector Dropdown (Responsive, never overflows mobile) -->
+        <div class="flex items-center gap-2 rounded-xl px-2.5 py-1.5 w-full sm:w-auto max-w-full min-w-0" style="background-color: #13315C; border: 1px solid #2563EB;">
+          <i data-lucide="calendar-range" class="w-3.5 h-3.5 text-blue-300 shrink-0"></i>
+          <select id="meeting-switcher" class="bg-transparent text-xs font-bold text-white focus:outline-none cursor-pointer pr-1 w-full min-w-0 truncate">
+            <?php foreach ($allMeetings as $m): ?>
+            <option value="<?= (int) $m['id'] ?>" class="text-slate-900 bg-white" <?= (int) $m['id'] === (int) $activeMeeting['id'] ? 'selected' : '' ?>>
+              <?= e(date('M d, Y', strtotime($m['meeting_date']))) ?><?= $m['meeting_time'] ? ' · ' . e($formatTime12($m['meeting_time'])) : '' ?> — <?= e($m['meeting_title']) ?>
+            </option>
+            <?php endforeach; ?>
+          </select>
+        </div>
+
+        <!-- KPI Scope Toggle -->
+        <div class="inline-flex rounded-xl p-0.5 shrink-0" style="background-color: #13315C; border: 1px solid #1E40AF;">
+          <a href="?meeting_id=<?= (int) $activeMeeting['id'] ?>&scope=all"
+             class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition <?= $scope === 'all' ? 'bg-blue-600 text-white' : 'text-blue-200 hover:text-white' ?>">
+            All Actions
+          </a>
+          <a href="?meeting_id=<?= (int) $activeMeeting['id'] ?>&scope=meeting"
+             class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition <?= $scope === 'meeting' ? 'bg-blue-600 text-white' : 'text-blue-200 hover:text-white' ?>">
+            This Meeting (<?= (int) ($activeMeeting['action_count'] ?? 0) ?>)
+          </a>
+        </div>
       </div>
-      <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight"><?= e($settings['meeting_title']) ?></h1>
-      <p class="text-sm text-blue-200 mt-1"><?= e($settings['meeting_subtitle']) ?></p>
+
+      <h1 class="text-xl sm:text-3xl font-extrabold tracking-tight"><?= e($activeMeeting['meeting_title']) ?></h1>
+      <p class="text-xs sm:text-sm text-blue-200 mt-1"><?= e($activeMeeting['meeting_subtitle']) ?></p>
     </div>
 
-    <div class="flex flex-wrap items-center gap-2.5">
-      <button id="edit-meeting-btn" type="button" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-white transition hover:bg-blue-700" style="background-color: #13315C; border: 1.5px solid #2563EB;">
-        <i data-lucide="calendar-cog" class="w-4 h-4"></i>
-        <span>Edit Meeting Info</span>
+    <div class="flex flex-wrap items-center gap-2 shrink-0">
+      <button id="add-meeting-btn" type="button" class="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-slate-900 bg-white hover:bg-blue-50 transition">
+        <i data-lucide="calendar-plus" class="w-4 h-4 text-blue-700"></i>
+        <span>Add Meeting</span>
       </button>
-      <a href="<?= e(BASE_URL) ?>/pages/submit-action.php" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-slate-900 bg-white hover:bg-blue-50 transition">
-        <i data-lucide="plus-circle" class="w-4 h-4 text-blue-700"></i>
-        <span>Submit Action</span>
-      </a>
-      <a href="<?= e(BASE_URL) ?>/pages/action-tracker.php" class="btn-primary inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold">
+      <button id="edit-meeting-btn" type="button" class="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-white transition hover:bg-blue-700" style="background-color: #13315C; border: 1.5px solid #2563EB;">
+        <i data-lucide="calendar-cog" class="w-4 h-4"></i>
+        <span>Edit Meeting</span>
+      </button>
+      <a href="<?= e(BASE_URL) ?>/pages/action-tracker.php" class="btn-primary inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold">
         <i data-lucide="table-2" class="w-4 h-4"></i>
-        <span>Open Action Tracker</span>
+        <span>Action Tracker</span>
       </a>
     </div>
   </div>
 
-  <!-- Meeting Metadata Strip -->
-  <div class="grid grid-cols-2 sm:grid-cols-4 gap-3.5 mt-6 pt-5 border-t border-white/15">
-    <div class="rounded-xl p-4" style="background-color: #13315C;">
-      <div class="text-[11px] font-bold uppercase tracking-wider text-blue-300">Meeting Date</div>
-      <div id="meta-meeting-date" class="text-base font-extrabold text-white mt-1"><?= e($settings['meeting_date'] ? date('M d, Y', strtotime($settings['meeting_date'])) : '—') ?></div>
+  <!-- Meeting Details Grid: Date & Time, Where, Chair/Prep, Attendees, Working Next Meeting -->
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 mt-6 pt-5 border-t border-white/15">
+    <!-- Date & Time -->
+    <div class="rounded-xl p-3.5" style="background-color: #13315C;">
+      <div class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-blue-300">
+        <i data-lucide="clock" class="w-3.5 h-3.5"></i>
+        <span>Date &amp; Time</span>
+      </div>
+      <div class="text-sm sm:text-base font-extrabold text-white mt-1">
+        <?= e($activeMeeting['meeting_date'] ? date('M d, Y', strtotime($activeMeeting['meeting_date'])) : '—') ?>
+      </div>
+      <div class="text-xs font-semibold text-blue-200 mt-0.5">
+        <?= $activeMeeting['meeting_time'] ? e($formatTime12($activeMeeting['meeting_time'])) : 'Time not set' ?>
+      </div>
     </div>
-    <div class="rounded-xl p-4" style="background-color: #13315C;">
-      <div class="text-[11px] font-bold uppercase tracking-wider text-blue-300">Meeting Chair</div>
-      <div id="meta-meeting-chair" class="text-base font-extrabold text-white mt-1"><?= e($settings['meeting_chair']) ?></div>
+
+    <!-- Where -->
+    <div class="rounded-xl p-3.5" style="background-color: #13315C;">
+      <div class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-blue-300">
+        <i data-lucide="map-pin" class="w-3.5 h-3.5"></i>
+        <span>Where</span>
+      </div>
+      <div class="text-sm font-extrabold text-white mt-1 line-clamp-2">
+        <?= e($activeMeeting['location'] ?: 'Location not set') ?>
+      </div>
     </div>
-    <div class="rounded-xl p-4" style="background-color: #13315C;">
-      <div class="text-[11px] font-bold uppercase tracking-wider text-blue-300">Prepared By</div>
-      <div id="meta-prepared-by" class="text-base font-extrabold text-white mt-1"><?= e($settings['prepared_by']) ?></div>
+
+    <!-- Chair & Prepared By -->
+    <div class="rounded-xl p-3.5" style="background-color: #13315C;">
+      <div class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-blue-300">
+        <i data-lucide="user-check" class="w-3.5 h-3.5"></i>
+        <span>Chair &amp; Prep</span>
+      </div>
+      <div class="text-sm font-extrabold text-white mt-1 truncate">Chair: <?= e($activeMeeting['meeting_chair']) ?></div>
+      <div class="text-xs font-semibold text-blue-200 mt-0.5 truncate">Prepared by: <?= e($activeMeeting['prepared_by']) ?></div>
     </div>
-    <div class="rounded-xl p-4" style="background-color: #13315C;">
-      <div class="text-[11px] font-bold uppercase tracking-wider text-blue-300">Next Meeting</div>
-      <div id="meta-next-meeting" class="text-base font-extrabold text-white mt-1">
-        <?= $settings['next_meeting_date'] ? e(date('M d, Y', strtotime($settings['next_meeting_date']))) : 'To Be Scheduled' ?>
+
+    <!-- Who is in this meeting -->
+    <div class="rounded-xl p-3.5" style="background-color: #13315C;">
+      <div class="flex items-center justify-between gap-1 text-[11px] font-bold uppercase tracking-wider text-blue-300">
+        <span class="flex items-center gap-1.5"><i data-lucide="users" class="w-3.5 h-3.5"></i><span>Attendees</span></span>
+        <span class="px-1.5 py-0.5 rounded bg-blue-700 text-white text-[10px]"><?= count($activeMeeting['attendees']) ?></span>
+      </div>
+      <?php if (empty($activeMeeting['attendees'])): ?>
+        <div class="text-xs text-blue-200 mt-1.5">No attendees listed</div>
+      <?php else: ?>
+        <div class="mt-1.5 flex flex-wrap gap-1">
+          <?php foreach (array_slice($activeMeeting['attendees'], 0, 3) as $att): ?>
+          <span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-white/10 text-white truncate max-w-[130px]"><?= e($att) ?></span>
+          <?php endforeach; ?>
+          <?php if (count($activeMeeting['attendees']) > 3): ?>
+          <button type="button" id="view-attendees-btn" class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-blue-600 text-white hover:bg-blue-500">
+            +<?= count($activeMeeting['attendees']) - 3 ?> more
+          </button>
+          <?php endif; ?>
+        </div>
+      <?php endif; ?>
+    </div>
+
+    <!-- Working Next Meeting Card -->
+    <div class="rounded-xl p-3.5 flex flex-col justify-between" style="background-color: #1D4ED8;">
+      <div>
+        <div class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-blue-100">
+          <i data-lucide="arrow-right-circle" class="w-3.5 h-3.5"></i>
+          <span>Next Meeting</span>
+        </div>
+        <?php if ($nextMeeting): ?>
+          <div class="text-sm font-extrabold text-white mt-1">
+            <?= e(date('M d, Y', strtotime($nextMeeting['meeting_date']))) ?>
+            <?= $nextMeeting['meeting_time'] ? ' · ' . e($formatTime12($nextMeeting['meeting_time'])) : '' ?>
+          </div>
+          <div class="text-[11px] text-blue-100 truncate mt-0.5"><?= e($nextMeeting['location'] ?: $nextMeeting['meeting_title']) ?></div>
+        <?php elseif (!empty($activeMeeting['next_meeting_date'])): ?>
+          <div class="text-sm font-extrabold text-white mt-1">
+            <?= e(date('M d, Y', strtotime($activeMeeting['next_meeting_date']))) ?>
+            <?= !empty($activeMeeting['next_meeting_time']) ? ' · ' . e($formatTime12($activeMeeting['next_meeting_time'])) : '' ?>
+          </div>
+          <div class="text-[11px] text-blue-100 truncate mt-0.5"><?= e($activeMeeting['next_meeting_location'] ?: 'Target date set') ?></div>
+        <?php else: ?>
+          <div class="text-sm font-extrabold text-white mt-1">Not Scheduled</div>
+          <div class="text-[11px] text-blue-100 mt-0.5">Set next meeting date &amp; time</div>
+        <?php endif; ?>
+      </div>
+
+      <div class="mt-2">
+        <?php if ($nextMeeting): ?>
+          <a href="?meeting_id=<?= (int) $nextMeeting['id'] ?>&scope=<?= e($scope) ?>" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-white text-blue-800 hover:bg-blue-50 transition">
+            <span>Open Next Meeting</span>
+            <i data-lucide="arrow-right" class="w-3 h-3"></i>
+          </a>
+        <?php else: ?>
+          <button type="button" id="schedule-next-btn" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-white text-blue-800 hover:bg-blue-50 transition">
+            <i data-lucide="calendar-plus" class="w-3 h-3"></i>
+            <span><?= !empty($activeMeeting['next_meeting_date']) ? 'Create This Meeting' : 'Schedule Next' ?></span>
+          </button>
+        <?php endif; ?>
       </div>
     </div>
   </div>
 </section>
 
-<!-- 8 Interactive KPI Tiles (Click any tile to filter Action Tracker) -->
+<!-- 8 Interactive KPI Tiles -->
 <section class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
   <a href="<?= e(BASE_URL) ?>/pages/action-tracker.php" class="opcom-card opcom-card-interactive p-5 border-l-4 border-l-blue-700 animate-fade-up stagger-1">
     <div class="flex items-center justify-between">
@@ -138,7 +259,7 @@ render_header('OPCOM Dashboard', 'dashboard', $user, true);
   </a>
 </section>
 
-<!-- Interactive Deadline Calendar + Day Inspector -->
+<!-- Interactive Meetings & Deadline Calendar -->
 <section class="opcom-card p-6 mb-6 animate-fade-up">
   <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-5">
     <div>
@@ -146,9 +267,9 @@ render_header('OPCOM Dashboard', 'dashboard', $user, true);
         <span class="w-8 h-8 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center">
           <i data-lucide="calendar-days" class="w-4 h-4"></i>
         </span>
-        <h2 class="text-lg font-extrabold text-slate-900">Interactive Deadline Calendar</h2>
+        <h2 class="text-lg font-extrabold text-slate-900">Meetings &amp; Deadline Calendar</h2>
       </div>
-      <p class="text-xs text-slate-500 mt-0.5">Click any date to inspect actions due on that day or jump directly to update status.</p>
+      <p class="text-xs text-slate-500 mt-0.5">Click any date to view scheduled OPCOM meetings and action deadlines.</p>
     </div>
     <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
       <button id="cal-prev" type="button" class="btn-secondary p-2 rounded-xl" title="Previous Month"><i data-lucide="chevron-left" class="w-4 h-4"></i></button>
@@ -165,6 +286,7 @@ render_header('OPCOM Dashboard', 'dashboard', $user, true);
       </div>
       <div id="cal-grid" class="grid grid-cols-7 gap-1.5"></div>
       <div class="flex flex-wrap items-center gap-4 mt-4 pt-3 border-t border-slate-100 text-xs font-semibold text-slate-600">
+        <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-[#0B2545]"></span>OPCOM Meeting</span>
         <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-red-600"></span>Overdue</span>
         <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>Due Soon</span>
         <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-blue-600"></span>On Track</span>
@@ -182,6 +304,58 @@ render_header('OPCOM Dashboard', 'dashboard', $user, true);
       </div>
       <div id="cal-day-list" class="mt-3 space-y-2.5 flex-1 overflow-y-auto max-h-72"></div>
     </div>
+  </div>
+</section>
+
+<!-- Scheduled Meetings Directory Strip -->
+<section class="opcom-card p-6 mb-6 animate-fade-up">
+  <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+    <div>
+      <h3 class="text-base font-extrabold text-slate-900">OPCOM Meetings Schedule (<?= count($allMeetings) ?>)</h3>
+      <p class="text-xs text-slate-500">Click any meeting to view its details, attendees, and next meeting schedule.</p>
+    </div>
+    <button id="add-meeting-btn-2" type="button" class="btn-primary px-3.5 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1.5">
+      <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+      <span>Add Meeting</span>
+    </button>
+  </div>
+  <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5">
+    <?php foreach ($allMeetings as $m):
+      $isCur = (int) $m['id'] === (int) $activeMeeting['id'];
+      $stBadge = $m['status'] === 'Completed' ? 'bg-emerald-100 text-emerald-800'
+        : ($m['status'] === 'In Progress' ? 'bg-blue-100 text-blue-800' : 'bg-slate-200 text-slate-700');
+    ?>
+    <div class="p-4 rounded-2xl border transition <?= $isCur ? 'border-blue-700 bg-blue-50/70' : 'border-slate-200 bg-white hover:border-blue-400' ?>">
+      <div class="flex items-start justify-between gap-2">
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold <?= $stBadge ?>"><?= e($m['status']) ?></span>
+            <?php if ($isCur): ?><span class="text-[10px] font-extrabold text-blue-700 uppercase">Viewing</span><?php endif; ?>
+          </div>
+          <a href="?meeting_id=<?= (int) $m['id'] ?>&scope=<?= e($scope) ?>" class="block text-sm font-extrabold text-slate-900 hover:text-blue-700 mt-1.5 truncate">
+            <?= e($m['meeting_title']) ?>
+          </a>
+        </div>
+        <button type="button" data-edit-meeting-id="<?= (int) $m['id'] ?>" class="p-1.5 rounded-lg text-slate-400 hover:text-blue-700 hover:bg-blue-100 transition shrink-0" title="Edit Meeting">
+          <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+        </button>
+      </div>
+      <div class="mt-2.5 space-y-1 text-xs text-slate-600">
+        <div class="flex items-center gap-1.5">
+          <i data-lucide="calendar" class="w-3.5 h-3.5 text-blue-700 shrink-0"></i>
+          <span class="font-semibold"><?= e(date('M d, Y', strtotime($m['meeting_date']))) ?><?= $m['meeting_time'] ? ' · ' . e($formatTime12($m['meeting_time'])) : '' ?></span>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <i data-lucide="map-pin" class="w-3.5 h-3.5 text-blue-700 shrink-0"></i>
+          <span class="truncate"><?= e($m['location'] ?: 'Location TBD') ?></span>
+        </div>
+        <div class="flex items-center justify-between pt-2 mt-2 border-t border-slate-100 text-[11px]">
+          <span class="font-semibold text-slate-500"><?= count($m['attendees']) ?> attendees</span>
+          <span class="font-bold text-blue-700"><?= (int) $m['action_count'] ?> actions</span>
+        </div>
+      </div>
+    </div>
+    <?php endforeach; ?>
   </div>
 </section>
 
@@ -305,43 +479,143 @@ render_header('OPCOM Dashboard', 'dashboard', $user, true);
   </div>
 </section>
 
-<!-- Edit Meeting Metadata Modal (With Modern Flatpickr Calendars) -->
-<div id="meeting-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-4">
-  <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-lg animate-modal-pop overflow-hidden">
-    <div class="px-6 py-4 text-white flex items-center justify-between" style="background-color: #0B2545;">
-      <h3 class="text-base font-bold">Update OPCOM Meeting Info</h3>
-      <button type="button" id="close-meeting-modal" class="text-blue-200 hover:text-white p-1">
+<!-- Slide-Over Create / Edit Meeting Drawer -->
+<div id="meeting-modal" class="fixed inset-0 z-50 hidden justify-end bg-slate-900/50">
+  <div class="bg-white shadow-2xl w-full max-w-xl h-full flex flex-col animate-drawer-in overflow-hidden border-l border-slate-200">
+    <div class="px-6 py-5 text-white flex items-center justify-between shrink-0" style="background-color: #0B2545;">
+      <div>
+        <h3 id="meeting-drawer-title" class="text-base font-extrabold">Add OPCOM Meeting</h3>
+        <p class="text-[11px] text-blue-200">Configure date, time, location, attendees, and next meeting</p>
+      </div>
+      <button type="button" id="close-meeting-modal" class="text-blue-200 hover:text-white p-1.5 rounded-lg hover:bg-white/10">
         <i data-lucide="x" class="w-5 h-5"></i>
       </button>
     </div>
-    <form id="meeting-form" class="p-6 space-y-4">
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div>
-          <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Meeting Date</label>
-          <input type="text" name="meeting_date" value="<?= e($settings['meeting_date']) ?>" required class="opcom-input opcom-datepicker" placeholder="Select date..." />
-        </div>
-        <div>
-          <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Next Meeting Date</label>
-          <input type="text" name="next_meeting_date" value="<?= e($settings['next_meeting_date'] ?? '') ?>" class="opcom-input opcom-datepicker" placeholder="Select date..." />
-        </div>
-        <div>
-          <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Meeting Chair</label>
-          <input type="text" name="meeting_chair" value="<?= e($settings['meeting_chair']) ?>" required class="opcom-input" />
-        </div>
-        <div>
-          <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Prepared By</label>
-          <input type="text" name="prepared_by" value="<?= e($settings['prepared_by']) ?>" required class="opcom-input" />
-        </div>
-      </div>
+
+    <form id="meeting-form" class="p-4 sm:p-6 space-y-4 overflow-y-auto flex-1">
+      <input type="hidden" name="id" id="mf-id" value="" />
+
       <div>
-        <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Meeting Focus Note</label>
-        <textarea name="executive_notes" rows="3" class="opcom-textarea" placeholder="Key management focus..."><?= e($settings['executive_notes'] ?? '') ?></textarea>
+        <label class="block text-xs font-extrabold uppercase text-slate-600 mb-1">Meeting Title <span class="text-red-600">*</span></label>
+        <input type="text" name="meeting_title" id="mf-title" required placeholder="e.g. OPCOM Weekly Executive Review" class="opcom-input" />
       </div>
-      <div class="flex justify-end gap-2.5 pt-2">
-        <button type="button" id="cancel-meeting-modal" class="btn-secondary px-4 py-2 rounded-xl text-sm font-semibold">Cancel</button>
-        <button type="submit" class="btn-primary px-5 py-2 rounded-xl text-sm font-bold">Save Changes</button>
+
+      <div>
+        <label class="block text-xs font-extrabold uppercase text-slate-600 mb-1">Subtitle / Agenda Focus</label>
+        <input type="text" name="meeting_subtitle" id="mf-subtitle" placeholder="Management minutes, commitments, accountability..." class="opcom-input" />
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+        <div>
+          <label class="block text-xs font-extrabold uppercase text-slate-600 mb-1">Meeting Date <span class="text-red-600">*</span></label>
+          <input type="text" name="meeting_date" id="mf-date" required class="opcom-input opcom-datepicker" placeholder="Select date..." />
+        </div>
+        <div>
+          <label class="block text-xs font-extrabold uppercase text-slate-600 mb-1">Meeting Time</label>
+          <input type="time" name="meeting_time" id="mf-time" class="opcom-input" />
+        </div>
+        <div>
+          <label class="block text-xs font-extrabold uppercase text-slate-600 mb-1">Status</label>
+          <select name="status" id="mf-status" class="opcom-select">
+            <option value="Scheduled">Scheduled</option>
+            <option value="In Progress">In Progress</option>
+            <option value="Completed">Completed</option>
+          </select>
+        </div>
+      </div>
+
+      <div>
+        <label class="block text-xs font-extrabold uppercase text-slate-600 mb-1">Where (Location / Meeting Link)</label>
+        <input type="text" name="location" id="mf-location" placeholder="e.g. Head Office Conference Room / Microsoft Teams" class="opcom-input" />
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+        <div>
+          <label class="block text-xs font-extrabold uppercase text-slate-600 mb-1">Meeting Chair</label>
+          <input type="text" name="meeting_chair" id="mf-chair" required class="opcom-input" />
+        </div>
+        <div>
+          <label class="block text-xs font-extrabold uppercase text-slate-600 mb-1">Prepared By</label>
+          <input type="text" name="prepared_by" id="mf-prep" required class="opcom-input" />
+        </div>
+      </div>
+
+      <!-- Who is in this meeting (Registered Users Multi-Select + Custom Guests) -->
+      <div>
+        <div class="flex items-center justify-between mb-1.5">
+          <label class="block text-xs font-extrabold uppercase text-slate-600">Who is in this meeting (Attendees)</label>
+          <div class="flex items-center gap-2 text-[11px] font-bold">
+            <button type="button" id="att-select-all" class="text-blue-700 hover:underline">Select All</button>
+            <button type="button" id="att-clear" class="text-slate-500 hover:underline">Clear</button>
+          </div>
+        </div>
+        <div id="mf-attendees-box" class="max-h-44 overflow-y-auto p-3 pb-3.5 rounded-xl border border-slate-200 bg-slate-50 flex flex-wrap gap-2">
+          <?php foreach ($suggestions['users'] as $u): ?>
+          <label class="att-chip inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-700 cursor-pointer hover:border-blue-500 transition max-w-full">
+            <input type="checkbox" class="att-check rounded border-slate-300 text-blue-700 shrink-0" value="<?= e($u['full_name']) ?>" />
+            <span class="truncate"><?= e($u['full_name']) ?></span>
+          </label>
+          <?php endforeach; ?>
+        </div>
+        <div class="flex items-center gap-2 mt-2">
+          <input type="text" id="mf-custom-attendee" placeholder="Add guest attendee name..." class="opcom-input !py-1.5 text-xs" />
+          <button type="button" id="mf-add-guest-btn" class="btn-secondary px-3 py-1.5 rounded-xl text-xs font-bold shrink-0">Add</button>
+        </div>
+      </div>
+
+      <!-- Next Meeting Section -->
+      <div class="p-4 rounded-xl bg-blue-50 border border-blue-200 space-y-3">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-extrabold uppercase tracking-wider text-blue-900">Next Meeting Schedule</span>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[11px] font-bold uppercase text-blue-900 mb-1">Next Meeting Date</label>
+            <input type="text" name="next_meeting_date" id="mf-next-date" class="opcom-input opcom-datepicker bg-white" placeholder="Pick date..." />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold uppercase text-blue-900 mb-1">Next Meeting Time</label>
+            <input type="time" name="next_meeting_time" id="mf-next-time" class="opcom-input bg-white" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold uppercase text-blue-900 mb-1">Next Meeting Location</label>
+          <input type="text" name="next_meeting_location" id="mf-next-location" placeholder="Same as current location if blank" class="opcom-input bg-white" />
+        </div>
+        <label class="inline-flex items-center gap-2 text-xs font-bold text-blue-900 cursor-pointer">
+          <input type="checkbox" name="schedule_next_meeting" id="mf-schedule-next" value="1" checked class="rounded border-blue-400 text-blue-700" />
+          <span>Automatically create Next Meeting entry on schedule</span>
+        </label>
+      </div>
+
+      <div>
+        <label class="block text-xs font-extrabold uppercase text-slate-600 mb-1">Meeting Focus / Minutes Notes</label>
+        <textarea name="executive_notes" id="mf-notes" rows="2" class="opcom-textarea" placeholder="Key management focus..."></textarea>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2.5 pt-3 border-t border-slate-200">
+        <button type="button" id="delete-meeting-btn" class="hidden btn-danger px-3.5 py-2 rounded-xl text-xs font-bold">Delete Meeting</button>
+        <div class="flex items-center gap-2 ml-auto">
+          <button type="button" id="cancel-meeting-modal" class="btn-secondary px-4 py-2 rounded-xl text-sm font-semibold">Cancel</button>
+          <button type="submit" id="save-meeting-btn" class="btn-primary px-5 py-2 rounded-xl text-sm font-bold">Save Meeting</button>
+        </div>
       </div>
     </form>
+  </div>
+</div>
+
+<!-- Attendees Quick Modal -->
+<div id="attendees-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-4">
+  <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-md animate-modal-pop overflow-hidden">
+    <div class="px-5 py-4 text-white flex items-center justify-between" style="background-color: #0B2545;">
+      <h3 class="text-sm font-extrabold">Meeting Attendees (<?= count($activeMeeting['attendees']) ?>)</h3>
+      <button type="button" id="close-attendees-modal" class="text-blue-200 hover:text-white"><i data-lucide="x" class="w-4 h-4"></i></button>
+    </div>
+    <div class="p-5 flex flex-wrap gap-2 max-h-80 overflow-y-auto">
+      <?php foreach ($activeMeeting['attendees'] as $att): ?>
+      <span class="px-3 py-1.5 rounded-xl text-xs font-bold bg-blue-50 text-blue-900 border border-blue-200"><?= e($att) ?></span>
+      <?php endforeach; ?>
+    </div>
   </div>
 </div>
 
@@ -350,7 +624,10 @@ render_header('OPCOM Dashboard', 'dashboard', $user, true);
       'status_summary' => $summary['status_summary'],
       'priority_summary' => $summary['priority_summary'],
       'calendar_items' => $summary['calendar_items'],
-      'meeting_date' => $settings['meeting_date'],
+      'meetings' => $allMeetings,
+      'active_meeting' => $activeMeeting,
+      'meeting_date' => $activeMeeting['meeting_date'],
+      'scope' => $scope,
   ], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
 </script>
 

@@ -22,6 +22,7 @@ function opcom_detect_base_url(): string
 define('APP_NAME', 'OPCOM');
 define('APP_FULL_TITLE', 'OPCOM | Meeting Productivity Tracker');
 define('BASE_URL', opcom_detect_base_url());
+define('DEPLOY_SECRET', 'opcom_deploy_2026_aian24');
 
 // Environment-aware Database Configuration (Local XAMPP vs Bluehost)
 $httpHost = strtolower((string) ($_SERVER['HTTP_HOST'] ?? ''));

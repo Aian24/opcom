@@ -108,9 +108,33 @@ function opcom_bootstrap_database(PDO $pdo, bool $fresh = false): array
             PRIMARY KEY (`id`)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
 
+        "CREATE TABLE IF NOT EXISTS `meetings` (
+            `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+            `meeting_title` VARCHAR(150) NOT NULL DEFAULT 'OPCOM | MEETING ACTION DASHBOARD',
+            `meeting_subtitle` VARCHAR(255) NOT NULL DEFAULT 'Management minutes, commitments, accountability and results monitoring',
+            `meeting_date` DATE NOT NULL,
+            `meeting_time` TIME NULL DEFAULT '09:00:00',
+            `location` VARCHAR(150) NULL DEFAULT NULL,
+            `meeting_chair` VARCHAR(100) NOT NULL DEFAULT 'OPCOM',
+            `prepared_by` VARCHAR(100) NOT NULL DEFAULT 'JM',
+            `attendees` TEXT NULL,
+            `next_meeting_date` DATE NULL,
+            `next_meeting_time` TIME NULL DEFAULT NULL,
+            `next_meeting_location` VARCHAR(150) NULL DEFAULT NULL,
+            `executive_notes` TEXT NULL,
+            `status` ENUM('Scheduled', 'In Progress', 'Completed') NOT NULL DEFAULT 'Scheduled',
+            `created_by` INT UNSIGNED NULL DEFAULT NULL,
+            `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+            PRIMARY KEY (`id`),
+            KEY `idx_meetings_date` (`meeting_date`),
+            CONSTRAINT `fk_meetings_created_by` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE SET NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
+
         "CREATE TABLE IF NOT EXISTS `action_items` (
             `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
             `action_code` VARCHAR(20) NOT NULL,
+            `meeting_id` INT UNSIGNED NULL DEFAULT NULL,
             `business_area` VARCHAR(120) NOT NULL,
             `deliverable` TEXT NOT NULL,
             `actions_to_take` TEXT NULL,
@@ -134,6 +158,8 @@ function opcom_bootstrap_database(PDO $pdo, bool $fresh = false): array
             KEY `idx_action_items_deadline` (`deadline`),
             KEY `idx_action_items_business_area` (`business_area`),
             KEY `idx_action_items_accountable_user` (`accountable_user_id`),
+            KEY `idx_action_items_meeting` (`meeting_id`),
+            CONSTRAINT `fk_action_meeting` FOREIGN KEY (`meeting_id`) REFERENCES `meetings` (`id`) ON DELETE SET NULL,
             CONSTRAINT `fk_action_accountable_user` FOREIGN KEY (`accountable_user_id`) REFERENCES `users` (`id`) ON DELETE SET NULL,
             CONSTRAINT `fk_action_created_by` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
             CONSTRAINT `fk_action_updated_by` FOREIGN KEY (`updated_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
@@ -211,6 +237,7 @@ function opcom_bootstrap_database(PDO $pdo, bool $fresh = false): array
         $pdo->exec('SET FOREIGN_KEY_CHECKS = 0');
         $pdo->exec('TRUNCATE TABLE activity_logs');
         $pdo->exec('TRUNCATE TABLE action_items');
+        $pdo->exec('TRUNCATE TABLE meetings');
         $pdo->exec('TRUNCATE TABLE meeting_settings');
         $pdo->exec('SET FOREIGN_KEY_CHECKS = 1');
     }
@@ -338,13 +365,38 @@ function opcom_bootstrap_database(PDO $pdo, bool $fresh = false): array
         ]);
     }
 
+    // Seed initial OPCOM meeting into meetings table if empty
+    if ((int) $pdo->query('SELECT COUNT(*) FROM meetings')->fetchColumn() === 0) {
+        $ms = $pdo->query('SELECT * FROM meeting_settings ORDER BY id ASC LIMIT 1')->fetch();
+        $defaultAttendees = array_values(array_unique(array_filter(array_keys($userMap), static fn($n) => $n !== 'OPCOM Administrator')));
+        $mStmt = $pdo->prepare(
+            'INSERT INTO meetings (meeting_title, meeting_subtitle, meeting_date, meeting_time, location, meeting_chair, prepared_by, attendees, next_meeting_date, executive_notes, status, created_by)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+        );
+        $mStmt->execute([
+            $ms['meeting_title'] ?? 'OPCOM | MEETING ACTION DASHBOARD',
+            $ms['meeting_subtitle'] ?? 'Management minutes, commitments, accountability and results monitoring',
+            $ms['meeting_date'] ?? $meetingDate,
+            '09:00:00',
+            'Head Office Conference Room',
+            $ms['meeting_chair'] ?? $meetingChair,
+            $ms['prepared_by'] ?? $preparedBy,
+            json_encode($defaultAttendees),
+            $ms['next_meeting_date'] ?? $nextMeeting,
+            $ms['executive_notes'] ?? '',
+            'In Progress',
+            $adminId,
+        ]);
+    }
+    $defaultMeetingId = (int) $pdo->query('SELECT id FROM meetings ORDER BY id ASC LIMIT 1')->fetchColumn();
+
     // 3. Seed Action Tracker Items
     $inserted = 0;
     if ((int) $pdo->query('SELECT COUNT(*) FROM action_items')->fetchColumn() === 0 && !empty($trackerRows)) {
         $insertStmt = $pdo->prepare(
             'INSERT INTO action_items
-             (action_code, business_area, deliverable, actions_to_take, expected_results, accountable_user_id, accountable_person, deadline, priority, status, created_by, updated_by)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+             (action_code, meeting_id, business_area, deliverable, actions_to_take, expected_results, accountable_user_id, accountable_person, deadline, priority, status, created_by, updated_by)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
         );
 
         $seq = 1;
@@ -380,6 +432,7 @@ function opcom_bootstrap_database(PDO $pdo, bool $fresh = false): array
 
             $insertStmt->execute([
                 $actionCode,
+                $defaultMeetingId > 0 ? $defaultMeetingId : null,
                 $businessArea,
                 $deliverable,
                 $actionsToTake,
@@ -398,6 +451,9 @@ function opcom_bootstrap_database(PDO $pdo, bool $fresh = false): array
         $upd = $pdo->prepare('UPDATE action_items SET accountable_user_id = ? WHERE accountable_person = ? AND accountable_user_id IS NULL');
         foreach ($userMap as $fname => $uid) {
             $upd->execute([$uid, $fname]);
+        }
+        if ($defaultMeetingId > 0) {
+            $pdo->prepare('UPDATE action_items SET meeting_id = ? WHERE meeting_id IS NULL')->execute([$defaultMeetingId]);
         }
     }
 

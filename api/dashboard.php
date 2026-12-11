@@ -9,7 +9,9 @@ header('Content-Type: application/json; charset=utf-8');
 require_auth_api();
 
 $pdo = get_db();
-$summary = build_dashboard_summary($pdo);
+$meetingId = isset($_GET['meeting_id']) && $_GET['meeting_id'] !== '' ? (int) $_GET['meeting_id'] : null;
+$scope = ($_GET['scope'] ?? 'all') === 'meeting' ? 'meeting' : 'all';
+$summary = build_dashboard_summary($pdo, $meetingId, $scope);
 
 echo json_encode([
     'ok' => true,

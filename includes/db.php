@@ -4,7 +4,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/config.php';
 
 /**
- * Returns a shared PDO instance and auto-bootstraps tables/seeds on a fresh database (e.g. Bluehost).
+ * Returns a shared PDO instance and auto-bootstraps/migrates tables & seeds on fresh or upgraded databases.
  */
 function get_db(): PDO
 {
@@ -36,12 +36,21 @@ function get_db(): PDO
             $count = (int) $pdo->query('SELECT COUNT(*) FROM users')->fetchColumn();
             if ($count === 0) {
                 $needsSetup = true;
+            } else {
+                // Also ensure new meetings table & action_items.meeting_id exist on upgraded DBs
+                $pdo->query('SELECT 1 FROM meetings LIMIT 1');
+                $pdo->query('SELECT meeting_id FROM action_items LIMIT 1');
             }
         } catch (PDOException $e) {
             $needsSetup = true;
         }
 
         if ($needsSetup) {
+            // Ensure meeting_id column exists if action_items already existed from an earlier version
+            try {
+                $pdo->exec('ALTER TABLE action_items ADD COLUMN IF NOT EXISTS meeting_id INT UNSIGNED NULL DEFAULT NULL AFTER action_code');
+            } catch (Throwable $ignore) {
+            }
             require_once dirname(__DIR__) . '/database/bootstrap.php';
             opcom_bootstrap_database($pdo, false);
         }
