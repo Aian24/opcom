@@ -298,18 +298,43 @@ function build_dashboard_summary(PDO $pdo, ?int $meetingId = null, string $scope
         ];
     }
 
-    // Resolve Next Meeting dynamically: prefer the earliest scheduled meeting after activeMeeting
+    // Resolve Previous & Next Meeting chronologically (including tie-breaker by id)
+    $prevMeetingRecord = null;
     $nextMeetingRecord = null;
-    $activeKey = $activeMeeting['meeting_date'] . ' ' . ($activeMeeting['meeting_time'] ?: '00:00');
-    $ascMeetings = array_reverse($meetings);
-    foreach ($ascMeetings as $m) {
+    $ascMeetings = $meetings;
+    usort($ascMeetings, static function (array $a, array $b): int {
+        $ka = $a['meeting_date'] . ' ' . ($a['meeting_time'] ?: '00:00');
+        $kb = $b['meeting_date'] . ' ' . ($b['meeting_time'] ?: '00:00');
+        $cmp = strcmp($ka, $kb);
+        return $cmp !== 0 ? $cmp : ($a['id'] <=> $b['id']);
+    });
+    foreach ($ascMeetings as $idx => $m) {
         if ($m['id'] === $activeMeeting['id']) {
-            continue;
-        }
-        $mKey = $m['meeting_date'] . ' ' . ($m['meeting_time'] ?: '00:00');
-        if ($mKey > $activeKey) {
-            $nextMeetingRecord = $m;
+            if ($idx > 0) {
+                $prevMeetingRecord = $ascMeetings[$idx - 1];
+            }
+            if ($idx < count($ascMeetings) - 1) {
+                $nextMeetingRecord = $ascMeetings[$idx + 1];
+            }
             break;
+        }
+    }
+
+    $meetingActionStats = ['total' => 0, 'completed' => 0, 'in_progress' => 0, 'overdue' => 0];
+    if ($activeMeeting['id'] > 0) {
+        $mStmt = $pdo->prepare('SELECT * FROM action_items WHERE deleted_at IS NULL AND meeting_id = ? ORDER BY id ASC');
+        $mStmt->execute([$activeMeeting['id']]);
+        foreach ($mStmt->fetchAll() as $mr) {
+            $em = enrich_action_row($mr);
+            $meetingActionStats['total']++;
+            if ($em['status'] === 'Completed') {
+                $meetingActionStats['completed']++;
+            } elseif ($em['status'] === 'In Progress') {
+                $meetingActionStats['in_progress']++;
+            }
+            if ($em['deadline_flag'] === 'Overdue') {
+                $meetingActionStats['overdue']++;
+            }
         }
     }
 
@@ -456,7 +481,9 @@ function build_dashboard_summary(PDO $pdo, ?int $meetingId = null, string $scope
     return [
         'settings' => $activeMeeting,
         'active_meeting' => $activeMeeting,
+        'prev_meeting' => $prevMeetingRecord,
         'next_meeting' => $nextMeetingRecord,
+        'meeting_action_stats' => $meetingActionStats,
         'meetings' => $meetings,
         'scope' => $scope,
         'kpis' => [

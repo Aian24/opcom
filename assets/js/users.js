@@ -79,7 +79,7 @@ document.addEventListener('DOMContentLoaded', () => {
       return;
     }
 
-    tbody.innerHTML = users.map((u) => {
+    tbody.innerHTML = users.map((u, idx) => {
       const isSelf = parseInt(u.id, 10) === myId;
       const roleBadge = u.role === 'admin'
         ? '<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-100 text-blue-800 border border-blue-200">Admin</span>'
@@ -87,9 +87,10 @@ document.addEventListener('DOMContentLoaded', () => {
       const activeBadge = parseInt(u.is_active, 10) === 1
         ? '<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">Active</span>'
         : '<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-red-100 text-red-700 border border-red-200">Inactive</span>';
+      const delayMs = Math.min(idx * 25, 220);
 
       return `
-        <tr class="animate-fade-in">
+        <tr class="row-enter" style="animation-delay:${delayMs}ms;">
           <td class="px-4 py-3.5 text-xs font-extrabold text-slate-500">#${u.id}</td>
           <td class="px-4 py-3.5 font-bold text-slate-900">
             ${OPCOM.escapeHtml(u.full_name)}
@@ -123,7 +124,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (window.lucide) window.lucide.createIcons({ nodes: [tbody] });
 
     if (mobileCards) {
-      mobileCards.innerHTML = users.map((u) => {
+      mobileCards.innerHTML = users.map((u, idx) => {
         const isSelf = parseInt(u.id, 10) === myId;
         const roleBadge = u.role === 'admin'
           ? '<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-100 text-blue-800 border border-blue-200">Admin</span>'
@@ -131,9 +132,10 @@ document.addEventListener('DOMContentLoaded', () => {
         const activeBadge = parseInt(u.is_active, 10) === 1
           ? '<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">Active</span>'
           : '<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-red-100 text-red-700 border border-red-200">Inactive</span>';
+        const delayMs = Math.min(idx * 30, 240);
 
         return `
-          <article class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3 animate-fade-in">
+          <article class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3 row-enter mobile-card-anim" style="animation-delay:${delayMs}ms;">
             <div class="flex items-start justify-between gap-2">
               <div>
                 <div class="text-sm font-extrabold text-slate-900">

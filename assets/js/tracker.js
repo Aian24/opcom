@@ -124,13 +124,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const statusOptions = window.OPCOM_STATUS_OPTIONS || [];
 
-    tbody.innerHTML = items.map((item) => {
+    tbody.innerHTML = items.map((item, idx) => {
       const statusOptsHtml = `<option value="">-- Unset --</option>` + statusOptions
         .map((s) => `<option value="${OPCOM.escapeHtml(s)}" ${item.status === s ? 'selected' : ''}>${OPCOM.escapeHtml(s)}</option>`)
         .join('');
+      const delayMs = Math.min(idx * 25, 220);
 
       return `
-        <tr class="animate-fade-in">
+        <tr class="row-enter" style="animation-delay:${delayMs}ms;">
           <td class="px-4 py-3.5 align-top whitespace-nowrap">
             <button type="button" data-edit-id="${item.id}" class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-extrabold bg-blue-50 text-blue-800 border border-blue-200 hover:bg-blue-700 hover:text-white transition">
               ${OPCOM.escapeHtml(item.action_code)}
@@ -173,13 +174,14 @@ document.addEventListener('DOMContentLoaded', () => {
       if (!items.length) {
         mobileCards.innerHTML = `<div class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-xs text-slate-500">No matching action items.</div>`;
       } else {
-        mobileCards.innerHTML = items.map((item) => {
+        mobileCards.innerHTML = items.map((item, idx) => {
           const statusOptsHtml = `<option value="">-- Unset --</option>` + statusOptions
             .map((s) => `<option value="${OPCOM.escapeHtml(s)}" ${item.status === s ? 'selected' : ''}>${OPCOM.escapeHtml(s)}</option>`)
             .join('');
+          const delayMs = Math.min(idx * 30, 240);
 
           return `
-            <article class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3 animate-fade-in">
+            <article class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3 row-enter mobile-card-anim" style="animation-delay:${delayMs}ms;">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <div class="flex items-center gap-2">
                   <button type="button" data-edit-id="${item.id}" class="px-2.5 py-1 rounded-lg text-xs font-extrabold bg-blue-50 text-blue-800 border border-blue-200">
@@ -245,8 +247,8 @@ document.addEventListener('DOMContentLoaded', () => {
     boardWrap.innerHTML = columns.map((col) => {
       const colItems = items.filter((i) => (i.status || 'Started') === col.key);
       const cardsHtml = colItems.length
-        ? colItems.map((item) => `
-          <div class="p-3.5 rounded-xl bg-white border border-slate-200 hover:border-blue-500 shadow-sm transition cursor-pointer" data-edit-id="${item.id}">
+        ? colItems.map((item, idx) => `
+          <div class="p-3.5 rounded-xl bg-white border border-slate-200 hover:border-blue-500 shadow-sm transition cursor-pointer row-enter opcom-card-interactive" style="animation-delay:${Math.min(idx * 25, 200)}ms;" data-edit-id="${item.id}">
             <div class="flex items-center justify-between gap-2 mb-1.5">
               <span class="text-xs font-extrabold text-blue-700">${OPCOM.escapeHtml(item.action_code)}</span>
               ${OPCOM.priorityBadge(item.priority)}

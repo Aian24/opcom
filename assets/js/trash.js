@@ -91,8 +91,8 @@ document.addEventListener('DOMContentLoaded', () => {
       return;
     }
 
-    tbody.innerHTML = items.map((item) => `
-      <tr class="animate-fade-in">
+    tbody.innerHTML = items.map((item, idx) => `
+      <tr class="row-enter" style="animation-delay:${Math.min(idx * 25, 220)}ms;">
         <td class="px-4 py-3.5 align-top">
           <input type="checkbox" class="trash-check rounded border-slate-300 text-blue-700" data-id="${item.id}" />
         </td>
@@ -130,8 +130,8 @@ document.addEventListener('DOMContentLoaded', () => {
     if (window.lucide) window.lucide.createIcons({ nodes: [tbody] });
 
     if (mobileCards) {
-      mobileCards.innerHTML = items.map((item) => `
-        <article class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3 animate-fade-in">
+      mobileCards.innerHTML = items.map((item, idx) => `
+        <article class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3 row-enter mobile-card-anim" style="animation-delay:${Math.min(idx * 30, 240)}ms;">
           <div class="flex items-center justify-between gap-2">
             <div class="flex items-center gap-2.5">
               <input type="checkbox" class="trash-check rounded border-slate-300 text-blue-700" data-id="${item.id}" />

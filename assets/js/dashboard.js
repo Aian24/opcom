@@ -295,18 +295,15 @@ document.addEventListener('DOMContentLoaded', () => {
   const mfLocation = document.getElementById('mf-location');
   const mfChair = document.getElementById('mf-chair');
   const mfPrep = document.getElementById('mf-prep');
-  const mfNextDate = document.getElementById('mf-next-date');
-  const mfNextTime = document.getElementById('mf-next-time');
-  const mfNextLoc = document.getElementById('mf-next-location');
-  const mfScheduleNext = document.getElementById('mf-schedule-next');
   const mfNotes = document.getElementById('mf-notes');
   const delBtn = document.getElementById('delete-meeting-btn');
   const attBox = document.getElementById('mf-attendees-box');
   const customAttInp = document.getElementById('mf-custom-attendee');
 
   function setAttendeesCheckboxes(selectedList = []) {
-    const set = new Set(selectedList);
-    // Add any custom attendees not already in checkboxes
+    const cleaned = selectedList.filter((name) => String(name).trim().toLowerCase() !== 'opcom administrator');
+    const set = new Set(cleaned);
+    // Add any custom guest attendees not already in checkboxes
     set.forEach((name) => {
       const exists = Array.from(attBox.querySelectorAll('.att-check')).some((c) => c.value === name);
       if (!exists) addGuestChip(name, true);
@@ -354,14 +351,6 @@ document.addEventListener('DOMContentLoaded', () => {
       mfLocation.value = m.location || '';
       mfChair.value = m.meeting_chair || 'OPCOM';
       mfPrep.value = m.prepared_by || 'JM';
-      if (mfNextDate._flatpickr) {
-        if (m.next_meeting_date) mfNextDate._flatpickr.setDate(m.next_meeting_date, false);
-        else mfNextDate._flatpickr.clear();
-      } else {
-        mfNextDate.value = m.next_meeting_date || '';
-      }
-      mfNextTime.value = m.next_meeting_time || '';
-      mfNextLoc.value = m.next_meeting_location || '';
       mfNotes.value = m.executive_notes || '';
       setAttendeesCheckboxes(m.attendees || []);
       delBtn.classList.toggle('hidden', allMeetings.length <= 1);
@@ -382,10 +371,6 @@ document.addEventListener('DOMContentLoaded', () => {
       mfLocation.value = prefill.location || activeMeeting.next_meeting_location || activeMeeting.location || '';
       mfChair.value = activeMeeting.meeting_chair || 'OPCOM';
       mfPrep.value = activeMeeting.prepared_by || 'JM';
-      if (mfNextDate._flatpickr) mfNextDate._flatpickr.clear();
-      else mfNextDate.value = '';
-      mfNextTime.value = '';
-      mfNextLoc.value = '';
       mfNotes.value = '';
       setAttendeesCheckboxes(activeMeeting.attendees || []);
       delBtn.classList.add('hidden');
@@ -403,6 +388,14 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('add-meeting-btn')?.addEventListener('click', () => openMeetingDrawer('new'));
   document.getElementById('add-meeting-btn-2')?.addEventListener('click', () => openMeetingDrawer('new'));
   document.getElementById('edit-meeting-btn')?.addEventListener('click', () => openMeetingDrawer('edit'));
+  document.getElementById('quick-edit-notes-btn')?.addEventListener('click', () => {
+    openMeetingDrawer('edit');
+    setTimeout(() => mfNotes?.focus(), 180);
+  });
+  document.getElementById('empty-add-notes-btn')?.addEventListener('click', () => {
+    openMeetingDrawer('edit');
+    setTimeout(() => mfNotes?.focus(), 180);
+  });
   document.getElementById('schedule-next-btn')?.addEventListener('click', () => openMeetingDrawer('next'));
   document.querySelectorAll('[data-edit-meeting-id]').forEach((btn) => {
     btn.addEventListener('click', () => openMeetingDrawer('edit', { id: btn.dataset.editMeetingId }));
@@ -428,7 +421,7 @@ document.addEventListener('DOMContentLoaded', () => {
     e.preventDefault();
     const body = Object.fromEntries(new FormData(form).entries());
     body.attendees = Array.from(attBox.querySelectorAll('.att-check:checked')).map((c) => c.value);
-    body.schedule_next_meeting = mfScheduleNext.checked;
+    body.schedule_next_meeting = false;
 
     const btn = document.getElementById('save-meeting-btn');
     btn.disabled = true;

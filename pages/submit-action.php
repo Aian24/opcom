@@ -8,6 +8,7 @@ $pdo = get_db();
 $nextCode = generate_next_action_code($pdo);
 $suggestions = get_action_suggestions($pdo);
 $isAdmin = (($user['role'] ?? '') === 'admin');
+$selectedMeetingId = isset($_GET['meeting_id']) && $_GET['meeting_id'] !== '' ? (int) $_GET['meeting_id'] : 0;
 
 render_header('Submit Action Item', 'submit', $user);
 ?>
@@ -180,8 +181,10 @@ render_header('Submit Action Item', 'submit', $user);
           OPCOM Meeting Session
         </label>
         <select id="meeting_id" name="meeting_id" class="opcom-select">
-          <?php foreach ($suggestions['meetings'] as $idx => $m): ?>
-          <option value="<?= (int) $m['id'] ?>" <?= $idx === 0 ? 'selected' : '' ?>>
+          <?php foreach ($suggestions['meetings'] as $idx => $m):
+            $isSel = $selectedMeetingId > 0 ? ((int) $m['id'] === $selectedMeetingId) : ($idx === 0);
+          ?>
+          <option value="<?= (int) $m['id'] ?>" <?= $isSel ? 'selected' : '' ?>>
             <?= e(date('M d, Y', strtotime($m['meeting_date']))) ?> — <?= e($m['meeting_title']) ?>
           </option>
           <?php endforeach; ?>

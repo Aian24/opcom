@@ -512,7 +512,7 @@ const OPCOM = (() => {
               </a>
             `).join('');
           }
-        } catch (_) {}
+        } catch (_) { }
       }
 
       results.innerHTML = html || '<div class="p-6 text-center text-xs text-slate-400">No matches found.</div>';
@@ -552,6 +552,49 @@ const OPCOM = (() => {
     });
   }
 
+  function initScrollAnimations() {
+    const targets = document.querySelectorAll('main > section, .opcom-card');
+    if (!targets.length) return;
+
+    if (!('IntersectionObserver' in window)) {
+      targets.forEach((el) => el.classList.add('is-visible'));
+      return;
+    }
+
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('is-visible');
+          observer.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.06, rootMargin: '0px 0px -24px 0px' });
+
+    targets.forEach((el, idx) => {
+      const rect = el.getBoundingClientRect();
+      if (rect.top < window.innerHeight * 0.92) {
+        el.classList.add('is-visible');
+      } else {
+        el.classList.add('scroll-reveal');
+        el.style.transitionDelay = `${Math.min((idx % 4) * 45, 160)}ms`;
+        observer.observe(el);
+      }
+    });
+  }
+
+  function initScrollTopButton() {
+    const btn = document.getElementById('scroll-top-btn');
+    if (!btn) return;
+    const toggle = () => {
+      btn.classList.toggle('visible', window.scrollY > 220);
+    };
+    window.addEventListener('scroll', toggle, { passive: true });
+    btn.addEventListener('click', () => {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+    toggle();
+  }
+
   function initLogout() {
     const btn = document.getElementById('logout-btn');
     if (!btn) return;
@@ -570,6 +613,8 @@ const OPCOM = (() => {
     initTopNav();
     initCommandPalette();
     initDatePickers();
+    initScrollAnimations();
+    initScrollTopButton();
     initLogout();
   });
 

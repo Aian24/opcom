@@ -199,6 +199,13 @@ function render_footer(array $extraScripts = []): void
     </div>
   </div>
 
+  <!-- Floating Scroll-to-Top Button -->
+  <button id="scroll-top-btn" type="button" aria-label="Scroll to top" title="Back to top"
+          class="fixed bottom-5 left-5 sm:left-auto sm:right-6 sm:bottom-20 z-40 w-11 h-11 rounded-2xl text-white shadow-lg flex items-center justify-center hover:bg-slate-900"
+          style="background-color: #1D4ED8;">
+    <i data-lucide="arrow-up" class="w-5 h-5"></i>
+  </button>
+
   <!-- Global Toast Container -->
   <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2.5 pointer-events-none"></div>
 
