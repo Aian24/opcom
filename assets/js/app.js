@@ -3,7 +3,10 @@
  * Custom Animated Dropdowns, Searchable Comboboxes & Command Palette (Ctrl+K)
  */
 const OPCOM = (() => {
-  const getBaseUrl = () => document.body.dataset.baseUrl || '/OPCOM';
+  const getBaseUrl = () => {
+    const val = document.body.dataset.baseUrl;
+    return val !== undefined ? val : '/OPCOM';
+  };
   const getCsrf = () => document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
 
   async function api(path, options = {}) {

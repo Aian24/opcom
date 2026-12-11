@@ -12,16 +12,13 @@ $action = $_GET['action'] ?? '';
 
 // Export full phpMyAdmin-compatible SQL dump (Schema + Triggers + Live Data)
 if ($method === 'GET' && $action === 'export_sql') {
-    $filename = 'opcom_tracker_phpmyadmin_' . date('Ymd_His') . '.sql';
+    $filename = DB_NAME . '_phpmyadmin_' . date('Ymd_His') . '.sql';
     header('Content-Type: application/sql; charset=utf-8');
     header('Content-Disposition: attachment; filename="' . $filename . '"');
 
-    $schemaFile = dirname(__DIR__) . '/database/schema.sql';
     echo "-- OPCOM Tracker Live phpMyAdmin Export\n";
+    echo "-- Database: " . DB_NAME . "\n";
     echo "-- Generated: " . date('Y-m-d H:i:s') . "\n\n";
-    if (file_exists($schemaFile)) {
-        echo file_get_contents($schemaFile) . "\n\n";
-    }
 
     $q = static function ($v) use ($pdo): string {
         if ($v === null) {
@@ -30,7 +27,66 @@ if ($method === 'GET' && $action === 'export_sql') {
         return $pdo->quote((string) $v);
     };
 
-    echo "-- Live Data Dump\nUSE `opcom_tracker`;\nSET FOREIGN_KEY_CHECKS = 0;\n";
+    echo "SET FOREIGN_KEY_CHECKS = 0;\n\n";
+    echo "CREATE TABLE IF NOT EXISTS `users` (
+    `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    `username` VARCHAR(60) NOT NULL,
+    `full_name` VARCHAR(120) NOT NULL,
+    `department` VARCHAR(120) NULL DEFAULT NULL,
+    `role` ENUM('admin', 'user') NOT NULL DEFAULT 'user',
+    `is_active` TINYINT(1) NOT NULL DEFAULT 1,
+    `password_hash` VARCHAR(255) NOT NULL,
+    `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uk_users_username` (`username`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;\n\n";
+
+    echo "CREATE TABLE IF NOT EXISTS `meeting_settings` (
+    `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    `meeting_title` VARCHAR(150) NOT NULL DEFAULT 'OPCOM | MEETING ACTION DASHBOARD',
+    `meeting_subtitle` VARCHAR(255) NOT NULL DEFAULT 'Management minutes, commitments, accountability and results monitoring',
+    `meeting_date` DATE NOT NULL,
+    `meeting_chair` VARCHAR(100) NOT NULL DEFAULT 'OPCOM',
+    `prepared_by` VARCHAR(100) NOT NULL DEFAULT 'JM',
+    `next_meeting_date` DATE NULL,
+    `executive_notes` TEXT NULL,
+    `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;\n\n";
+
+    echo "CREATE TABLE IF NOT EXISTS `action_items` (
+    `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    `action_code` VARCHAR(20) NOT NULL,
+    `business_area` VARCHAR(120) NOT NULL,
+    `deliverable` TEXT NOT NULL,
+    `actions_to_take` TEXT NULL,
+    `expected_results` TEXT NULL,
+    `accountable_user_id` INT UNSIGNED NULL DEFAULT NULL,
+    `accountable_person` VARCHAR(150) NULL,
+    `deadline` DATE NULL,
+    `priority` ENUM('Critical', 'High', 'Medium', 'Low') NULL DEFAULT NULL,
+    `status` ENUM('Started', 'In Progress', 'For Follow-up', 'Completed', 'Delayed') NULL DEFAULT 'Started',
+    `created_by` INT UNSIGNED NULL,
+    `updated_by` INT UNSIGNED NULL,
+    `deleted_by` INT UNSIGNED NULL,
+    `deleted_at` DATETIME NULL DEFAULT NULL,
+    `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uk_action_items_code` (`action_code`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;\n\n";
+
+    echo "CREATE TABLE IF NOT EXISTS `activity_logs` (
+    `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    `action_item_id` INT UNSIGNED NULL,
+    `user_id` INT UNSIGNED NULL,
+    `event_type` ENUM('create', 'update', 'soft_delete', 'restore', 'permanent_delete') NOT NULL,
+    `details` TEXT NULL,
+    `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;\n\n";
+
     echo "TRUNCATE TABLE `activity_logs`;\nTRUNCATE TABLE `action_items`;\nTRUNCATE TABLE `meeting_settings`;\nTRUNCATE TABLE `users`;\n\n";
 
     foreach ($pdo->query('SELECT * FROM users ORDER BY id ASC')->fetchAll() as $u) {

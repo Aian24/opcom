@@ -4,11 +4,13 @@ declare(strict_types=1);
 require_once __DIR__ . '/config.php';
 
 /**
- * Returns a shared PDO instance connected to opcom_tracker.
+ * Returns a shared PDO instance and auto-bootstraps tables/seeds on a fresh database (e.g. Bluehost).
  */
 function get_db(): PDO
 {
     static $pdo = null;
+    static $bootstrapped = false;
+
     if ($pdo instanceof PDO) {
         return $pdo;
     }
@@ -27,6 +29,23 @@ function get_db(): PDO
         PDO::ATTR_EMULATE_PREPARES => false,
     ]);
 
+    if (!$bootstrapped) {
+        $bootstrapped = true;
+        $needsSetup = false;
+        try {
+            $count = (int) $pdo->query('SELECT COUNT(*) FROM users')->fetchColumn();
+            if ($count === 0) {
+                $needsSetup = true;
+            }
+        } catch (PDOException $e) {
+            $needsSetup = true;
+        }
+
+        if ($needsSetup) {
+            require_once dirname(__DIR__) . '/database/bootstrap.php';
+            opcom_bootstrap_database($pdo, false);
+        }
+    }
+
     return $pdo;
 }
-

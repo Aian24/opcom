@@ -14,7 +14,7 @@ function init_session(): void
 
     session_set_cookie_params([
         'lifetime' => 0,
-        'path' => BASE_URL . '/',
+        'path' => (BASE_URL !== '' ? BASE_URL : '') . '/',
         'httponly' => true,
         'samesite' => 'Lax',
     ]);
