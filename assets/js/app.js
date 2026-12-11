@@ -162,12 +162,20 @@ const OPCOM = (() => {
     `;
   }
 
+  function phTodayIso() {
+    return new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Asia/Manila',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).format(new Date());
+  }
+
   function computeClientFlag(deadline, status) {
     if (!deadline || status === 'Completed') return '';
     const d = new Date(deadline + 'T00:00:00');
     if (Number.isNaN(d.getTime())) return 'Check date';
-    const now = new Date();
-    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const today = new Date(phTodayIso() + 'T00:00:00');
     const diffDays = Math.round((d - today) / (1000 * 60 * 60 * 24));
     if (diffDays < 0) return 'Overdue';
     if (diffDays <= 7) return 'Due Soon';
@@ -211,21 +219,30 @@ const OPCOM = (() => {
     if (typeof window.flatpickr !== 'function') return [];
     const instances = [];
     root.querySelectorAll('.opcom-datepicker').forEach((inp) => {
+      if (inp.dataset.fpAlt === '1') return;
       if (inp._flatpickr) {
         instances.push(inp._flatpickr);
         return;
       }
+      const cleanAltClass = inp.className
+        .replace(/\bopcom-datepicker\b/g, '')
+        .replace(/\s+/g, ' ')
+        .trim() + ' cursor-pointer';
+
       const fp = window.flatpickr(inp, {
         dateFormat: 'Y-m-d',
         altInput: true,
         altFormat: 'M j, Y',
-        altInputClass: inp.className + ' cursor-pointer',
+        altInputClass: cleanAltClass,
         allowInput: false,
         disableMobile: true,
         onChange: () => {
           inp.dispatchEvent(new Event('change', { bubbles: true }));
         },
       });
+      if (fp.altInput) {
+        fp.altInput.dataset.fpAlt = '1';
+      }
       instances.push(fp);
     });
 
@@ -243,9 +260,9 @@ const OPCOM = (() => {
           targetInp.dispatchEvent(new Event('change', { bubbles: true }));
           return;
         }
-        const d = new Date();
+        const d = new Date(phTodayIso() + 'T00:00:00');
         d.setDate(d.getDate() + parseInt(days, 10));
-        const iso = d.toISOString().slice(0, 10);
+        const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
         if (targetInp._flatpickr) targetInp._flatpickr.setDate(iso, true);
         else {
           targetInp.value = iso;
@@ -567,6 +584,7 @@ const OPCOM = (() => {
     computeClientFlag,
     computeClientProgress,
     formatDate,
+    phTodayIso,
     animateCounter,
     initDatePickers,
     initCombobox,

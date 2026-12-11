@@ -124,6 +124,12 @@ if ($method === 'POST' || $method === 'PUT' || $method === 'PATCH') {
     if ($title === '') {
         $title = 'OPCOM | MEETING ACTION DASHBOARD';
     }
+    if ($meetingDate !== '' && !DateTimeImmutable::createFromFormat('Y-m-d', $meetingDate)) {
+        $ts = strtotime($meetingDate);
+        if ($ts !== false) {
+            $meetingDate = date('Y-m-d', $ts);
+        }
+    }
     if ($meetingDate === '' || !DateTimeImmutable::createFromFormat('Y-m-d', $meetingDate)) {
         http_response_code(422);
         echo json_encode(['ok' => false, 'error' => 'Valid Meeting Date (YYYY-MM-DD) is required.']);
@@ -143,6 +149,12 @@ if ($method === 'POST' || $method === 'PUT' || $method === 'PATCH') {
 
     $nextDateVal = null;
     if ($nextDate !== '') {
+        if (!DateTimeImmutable::createFromFormat('Y-m-d', $nextDate)) {
+            $tsNext = strtotime($nextDate);
+            if ($tsNext !== false) {
+                $nextDate = date('Y-m-d', $tsNext);
+            }
+        }
         if (!DateTimeImmutable::createFromFormat('Y-m-d', $nextDate)) {
             http_response_code(422);
             echo json_encode(['ok' => false, 'error' => 'Next Meeting Date must be YYYY-MM-DD.']);

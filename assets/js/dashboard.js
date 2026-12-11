@@ -127,9 +127,9 @@ document.addEventListener('DOMContentLoaded', () => {
     meetingsByDate[m.meeting_date].push(m);
   });
 
-  const initialDateStr = data.meeting_date || new Date().toISOString().slice(0, 10);
+  const initialDateStr = data.meeting_date || OPCOM.phTodayIso();
   let viewDate = new Date(initialDateStr + 'T00:00:00');
-  if (Number.isNaN(viewDate.getTime())) viewDate = new Date();
+  if (Number.isNaN(viewDate.getTime())) viewDate = new Date(OPCOM.phTodayIso() + 'T00:00:00');
   let selectedIso = initialDateStr;
 
   function formatTime12(t) {
@@ -198,7 +198,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const firstDay = new Date(year, month, 1).getDay();
     const daysInMonth = new Date(year, month + 1, 0).getDate();
-    const todayIso = new Date().toISOString().slice(0, 10);
+    const todayIso = OPCOM.phTodayIso();
 
     let cells = '';
     for (let i = 0; i < firstDay; i++) {
@@ -257,9 +257,10 @@ document.addEventListener('DOMContentLoaded', () => {
     renderCalendar();
   });
   document.getElementById('cal-today')?.addEventListener('click', () => {
-    const now = new Date();
+    const todayStr = OPCOM.phTodayIso();
+    const now = new Date(todayStr + 'T00:00:00');
     viewDate = new Date(now.getFullYear(), now.getMonth(), 1);
-    selectDay(now.toISOString().slice(0, 10));
+    selectDay(todayStr);
   });
 
   selectDay(selectedIso);
@@ -369,7 +370,7 @@ document.addEventListener('DOMContentLoaded', () => {
       mfId.value = '';
       mfTitle.value = prefill.meeting_title || activeMeeting.meeting_title || 'OPCOM | MEETING ACTION DASHBOARD';
       mfSubtitle.value = activeMeeting.meeting_subtitle || 'Management minutes, commitments, accountability and results monitoring';
-      const defaultDate = prefill.meeting_date || activeMeeting.next_meeting_date || '';
+      const defaultDate = prefill.meeting_date || activeMeeting.next_meeting_date || OPCOM.phTodayIso();
       if (mfDate._flatpickr) {
         if (defaultDate) mfDate._flatpickr.setDate(defaultDate, false);
         else mfDate._flatpickr.clear();

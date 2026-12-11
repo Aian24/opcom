@@ -42,6 +42,12 @@ function get_db(): PDO
         PDO::ATTR_EMULATE_PREPARES => false,
     ]);
 
+    // Enforce Philippine Time (UTC+8) on MySQL session regardless of Bluehost server timezone
+    try {
+        $pdo->exec("SET time_zone = '+08:00'");
+    } catch (Throwable $ignore) {
+    }
+
     if (!$bootstrapped) {
         $bootstrapped = true;
         $needsSetup = false;
