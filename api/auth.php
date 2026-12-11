@@ -40,10 +40,16 @@ if ($action === 'login' && $method === 'POST') {
         exit;
     }
 
-    $pdo = get_db();
-    $stmt = $pdo->prepare('SELECT id, username, full_name, department, role, is_active, password_hash FROM users WHERE username = ? LIMIT 1');
-    $stmt->execute([$username]);
-    $user = $stmt->fetch();
+    try {
+        $pdo = get_db();
+        $stmt = $pdo->prepare('SELECT id, username, full_name, department, role, is_active, password_hash FROM users WHERE username = ? LIMIT 1');
+        $stmt->execute([$username]);
+        $user = $stmt->fetch();
+    } catch (Throwable $e) {
+        http_response_code(500);
+        echo json_encode(['ok' => false, 'error' => 'Database error: ' . $e->getMessage()]);
+        exit;
+    }
 
     if (!$user || !password_verify($password, $user['password_hash'])) {
         http_response_code(401);

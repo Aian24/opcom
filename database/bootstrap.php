@@ -247,7 +247,7 @@ function opcom_bootstrap_database(PDO $pdo, bool $fresh = false): array
     $dashRows = [];
     $trackerRows = [];
 
-    if (file_exists($xlsxPath) && class_exists('ZipArchive')) {
+    if (file_exists($xlsxPath) && class_exists('ZipArchive') && function_exists('simplexml_load_string')) {
         $zip = new ZipArchive();
         if ($zip->open($xlsxPath) === true) {
             $sharedStrings = [];
@@ -452,8 +452,11 @@ function opcom_bootstrap_database(PDO $pdo, bool $fresh = false): array
         foreach ($userMap as $fname => $uid) {
             $upd->execute([$uid, $fname]);
         }
-        if ($defaultMeetingId > 0) {
-            $pdo->prepare('UPDATE action_items SET meeting_id = ? WHERE meeting_id IS NULL')->execute([$defaultMeetingId]);
+        try {
+            if ($defaultMeetingId > 0) {
+                $pdo->prepare('UPDATE action_items SET meeting_id = ? WHERE meeting_id IS NULL')->execute([$defaultMeetingId]);
+            }
+        } catch (Throwable $ignore) {
         }
     }
 
